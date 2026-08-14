@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subject | StudentOS-AI Classroom</title>
+  <link rel="stylesheet" href="/css/classroom.css" />
+</head>
+<body>
+  <nav class="class-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class="nav-btn" href="/interview.html">Mock Interviews</a>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="class-container">
+    <div id="state-loading" class="state-box">
+      <div class="spinner"></div>
+      <p class="state-title">Loading subject...</p>
+    </div>
+
+    <div id="state-error" class="state-box hidden">
+      <p class="state-title" id="error-title">Unable to load subject.</p>
+      <p class="state-text" id="error-message"></p>
+      <a class="state-btn" href="/classroom.html">Back to Classroom</a>
+      <button class="state-btn ghost" id="retry-btn">Retry</button>
+    </div>
+
+    <div id="subject" class="hidden">
+      <header class="page-head">
+        <a class="back-link" href="/classroom.html">&larr; Back to Classroom</a>
+        <h1 id="subject-title"></h1>
+        <p class="muted" id="subject-description"></p>
+      </header>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Subject Progress</h2>
+          <span class="overall-pct" id="subject-pct"></span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="subject-bar"></div>
+        </div>
+        <p class="muted" id="subject-detail"></p>
+      </section>
+
+      <section id="topics-section">
+        <div class="card-head">
+          <h2>Topics</h2>
+        </div>
+        <div id="topics-content"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/subject.js"></script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Community Hub | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/news.css" />
+  <link rel="stylesheet" href="/css/community.css" />
+</head>
+<body>
+  <nav class="arena-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class="nav-btn" href="/interview.html">Mock Interviews</a>
+      <a class="nav-btn" href="/placement.html">Placements</a>
+      <a class="nav-btn" href="/opportunities.html">Opportunities</a>
+      <a class="nav-btn" href="/news.html">News</a>
+      <span class="nav-current">Community</span>
+      <a class="nav-btn" href="/ai-mentor.html">AI Mentor</a>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="arena-container">
+    <div class="page-head" style="margin-bottom: 20px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+        <div>
+          <h1>Student Community & Discussions</h1>
+          <p class="muted">Collaborate with peers, ask technical questions, share achievements, and discuss career roadmaps.</p>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <a class="nav-btn" href="/communities.html">Explore Communities</a>
+          <a class="nav-btn" href="/my-community-activity.html">My Activity</a>
+        </div>
+      </div>
+
+      <div class="search-wrap" style="margin-top: 16px; display: flex; gap: 10px; max-width: 600px;">
+        <input type="text" id="community-search-input" placeholder="Search posts, questions, topics (#Java, #SpringBoot)..." style="flex: 1; padding: 10px 14px; border-radius: 8px; background: var(--surface, #1e293b); color: var(--text, #f8fafc); border: 1px solid var(--border, #334155);" />
+        <button id="search-btn" class="nav-btn primary-btn">Search</button>
+      </div>
+    </div>
+
+    <!-- Category Filter Chips -->
+    <div class="category-bar" id="category-bar">
+      <button class="category-chip active" data-category="ALL">All Posts</button>
+      <button class="category-chip" data-category="QUESTION">Questions & Answers</button>
+      <button class="category-chip" data-category="DISCUSSION">Discussions</button>
+      <button class="category-chip" data-category="PROJECT">Projects</button>
+      <button class="category-chip" data-category="ACHIEVEMENT">Achievements</button>
+      <button class="category-chip" data-category="CAREER">Career & Placement</button>
+    </div>
+
+    <div class="community-layout">
+      <!-- Left Sidebar: Shortcuts & My Communities -->
+      <aside class="left-sidebar">
+        <div class="trending-card">
+          <h3 style="margin-top: 0; margin-bottom: 12px; font-size: 1.05rem;">🌐 Quick Navigation</h3>
+          <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem;">
+            <a href="/communities.html" style="color: #cbd5e1; text-decoration: none;">👥 All Communities &rarr;</a>
+            <a href="/my-community-activity.html" style="color: #cbd5e1; text-decoration: none;">📝 My Posts & Answers &rarr;</a>
+            <a href="/people.html" style="color: #cbd5e1; text-decoration: none;">🎓 Student Network &rarr;</a>
+            <a href="/alumni.html" style="color: #cbd5e1; text-decoration: none;">🌟 Alumni Directory &rarr;</a>
+            <a href="/mentorship.html" style="color: #cbd5e1; text-decoration: none;">🤝 Mentorship &rarr;</a>
+          </div>
+        </div>
+
+        <div class="trending-card" style="margin-top: 16px;">
+          <h3 style="margin-top: 0; margin-bottom: 12px; font-size: 1.05rem;">🎯 Recommended for You</h3>
+          <div id="recommended-communities-list">
+            <p class="muted" style="font-size: 0.85rem;">Loading suggestions...</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center: Post Creator & Feed -->
+      <section class="center-feed">
+        <!-- Create Post Card -->
+        <div class="post-card" style="border-color: rgba(59, 130, 246, 0.3);">
+          <h3 style="margin: 0; font-size: 1.1rem; color: #93c5fd;">Create a Discussion or Question</h3>
+          <input type="text" id="new-post-title" placeholder="Title (e.g., How to structure Spring Boot microservices?)" style="padding: 10px 14px; border-radius: 8px; background: rgba(15, 23, 42, 0.6); color: var(--text, #f8fafc); border: 1px solid var(--border, #334155);" />
+          <textarea id="new-post-content" rows="3" placeholder="Share context, code snippets, questions, or project highlights..." style="padding: 10px 14px; border-radius: 8px; background: rgba(15, 23, 42, 0.6); color: var(--text, #f8fafc); border: 1px solid var(--border, #334155);"></textarea>
+          
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div style="display: flex; gap: 8px;">
+              <select id="new-post-type" style="padding: 6px 10px; border-radius: 6px; background: var(--surface, #1e293b); color: var(--text, #f8fafc); border: 1px solid var(--border, #334155); font-size: 0.85rem;">
+                <option value="DISCUSSION">Discussion</option>
+                <option value="QUESTION">Question</option>
+                <option value="PROJECT">Project Showcase</option>
+                <option value="ACHIEVEMENT">Achievement</option>
+                <option value="CAREER">Career Topic</option>
+              </select>
+            </div>
+            <button id="submit-post-btn" class="nav-btn primary-btn" style="padding: 6px 18px;">Publish Post</button>
+          </div>
+        </div>
+
+        <!-- Feed List -->
+        <div id="posts-feed" style="margin-top: 20px;">
+          <div class="state-box"><div class="spinner"></div><p>Loading community discussions...</p></div>
+        </div>
+        <div id="pagination-controls" style="display: flex; justify-content: center; gap: 10px; margin-top: 20px;"></div>
+      </section>
+
+      <!-- Right Sidebar: Trending Posts -->
+      <aside class="right-sidebar">
+        <div class="trending-card">
+          <h3 style="margin-top: 0; margin-bottom: 12px; font-size: 1.05rem; display: flex; align-items: center; gap: 6px;">
+            🔥 Trending Discussions
+          </h3>
+          <div id="trending-posts-list">
+            <p class="muted" style="font-size: 0.85rem;">Loading trending...</p>
+          </div>
+        </div>
+
+        <div class="trending-card" style="margin-top: 16px; background: rgba(59, 130, 246, 0.08); border-color: rgba(59, 130, 246, 0.3);">
+          <h4 style="margin-top: 0; margin-bottom: 8px; font-size: 1rem; color: #93c5fd;">💡 Need 1-on-1 Guidance?</h4>
+          <p style="font-size: 0.85rem; color: #cbd5e1; margin-bottom: 12px;">Connect with verified alumni and campus mentors for interview prep and resume reviews.</p>
+          <a class="nav-btn primary-btn" href="/mentorship.html" style="display: inline-block; width: 100%; text-align: center;">Explore Mentorship</a>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/community.js"></script>
+</body>
+</html>

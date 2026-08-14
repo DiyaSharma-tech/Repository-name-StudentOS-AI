@@ -1,0 +1,14 @@
+node_modules/
+.env
+*.log
+backend/target/
+target/
+uploads/
+backups/
+*.dump
+*.sql.gz
+.idea/
+.vscode/
+*.iml
+*.pid
+*.tmp

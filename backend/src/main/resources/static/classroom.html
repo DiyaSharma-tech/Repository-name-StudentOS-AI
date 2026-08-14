@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Classroom | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/classroom.css" />
+</head>
+<body>
+  <nav class="class-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <span class="nav-current">Classroom</span>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class='nav-btn' href='/placement.html'>Placements</a>
+      <a class='nav-btn' href='/opportunities.html'>Opportunities</a>
+      <a class='nav-btn' href='/interview.html'>Mock Interviews</a>
+      <a class='nav-btn' href='/ai-mentor.html'>AI Mentor</a>
+<button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="class-container">
+    <div id="state-loading" class="state-box">
+      <div class="spinner"></div>
+      <p class="state-title">Loading subjects...</p>
+    </div>
+
+    <div id="state-error" class="state-box hidden">
+      <p class="state-title">Unable to load classroom.</p>
+      <p class="state-text" id="error-message"></p>
+      <button class="state-btn" id="retry-btn">Retry</button>
+    </div>
+
+    <div id="classroom" class="hidden">
+      <header class="page-head">
+        <h1>My Classroom</h1>
+        <p class="muted">Track your subjects, complete topics, and earn XP.</p>
+      </header>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Overall Learning Progress</h2>
+          <span class="overall-pct" id="overall-pct"></span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="overall-bar"></div>
+        </div>
+        <p class="muted" id="overall-detail"></p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Recommended Next</h2>
+        </div>
+        <div id="recommendation-content"></div>
+      </section>
+
+      <section>
+        <div class="card-head">
+          <h2>Subjects</h2>
+        </div>
+        <div id="subjects-content"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/classroom.js"></script>
+</body>
+</html>

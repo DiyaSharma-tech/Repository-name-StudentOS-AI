@@ -1,0 +1,117 @@
+/* Resume analysis page styles: score cards, breakdown bars, chips, history. */
+
+.analysis-container { max-width: 1000px; margin: 0 auto; padding: 32px 16px 64px; }
+
+.analysis-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.analysis-head h1 { margin: 0; font-size: 24px; }
+.analysis-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn-primary { background: #1d6fd1; border-color: #1d6fd1; color: #fff; }
+.btn-primary:hover { background: #1759a8; }
+
+.score-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 20px; }
+
+.score-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 18px;
+  text-align: center;
+  box-shadow: 0 1px 4px #00000014;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+}
+
+.score-num { font-size: 20px; font-weight: 700; color: #12263a; }
+.score-num.big { font-size: 30px; }
+.score-label { font-size: 12px; color: #6b7885; text-transform: uppercase; letter-spacing: 0.5px; }
+.score-hint { font-size: 12px; margin: 0; }
+.good-text { color: #1e8e4e; }
+.mid-text { color: #b07d1a; }
+.bad-text { color: #c0392b; }
+.muted { color: #8a97a3; }
+
+.score-ring {
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.score-ring-inner {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+@media (max-width: 760px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}
+
+.panel {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 18px;
+  box-shadow: 0 1px 4px #00000014;
+}
+
+.panel h2 { font-size: 16px; margin: 0 0 14px; color: #12263a; border-bottom: 1px solid #e8eef5; padding-bottom: 10px; }
+
+/* breakdown bars */
+.component { margin-bottom: 12px; }
+.component-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
+.component-head small { color: #8a97a3; }
+.bar { background: #eef2f7; border-radius: 6px; height: 8px; overflow: hidden; }
+.bar-fill { background: linear-gradient(90deg, #1d6fd1, #4d9bf0); height: 100%; border-radius: 6px; }
+
+.list { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7; }
+.list li::marker { font-weight: 700; }
+.list.good li::marker { color: #1e8e4e; }
+.list.bad li::marker { color: #c0392b; }
+.list.tip li::marker { color: #1d6fd1; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  background: #f0f4f9;
+  border: 1px solid #d5dfe9;
+  border-radius: 14px;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+/* job match */
+.job-form-label { font-size: 13px; color: #43505c; margin-bottom: 6px; display: block; }
+#jd-text { width: 100%; margin-bottom: 12px; }
+.job-form-row { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.match-result { flex: 1; min-width: 260px; font-size: 14px; line-height: 1.6; }
+.match-result.error { color: #c0392b; }
+
+/* history */
+.history-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.history-table th, .history-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eef2f7; }
+.history-table th { color: #6b7885; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
+.truncate { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media print {
+  .resume-nav, .analysis-actions, #print-btn, .panel:has(#jd-text), .grid-2:last-of-type { display: none !important; }
+  body { background: #fff; }
+}

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notifications &amp; Alerts | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <style>
+    .notif-container {
+      max-width: 900px;
+      margin: 30px auto;
+      padding: 0 20px;
+    }
+    .notif-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .btn-header-action {
+      padding: 8px 14px;
+      background: #334155;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn-header-action:hover {
+      background: #475569;
+      color: #fff;
+    }
+    .filter-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      padding: 6px 14px;
+      background: transparent;
+      color: #94a3b8;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: #3b82f620;
+      color: #60a5fa;
+      border: 1px solid #3b82f640;
+    }
+    .notif-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .notif-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      transition: background 0.2s;
+    }
+    .notif-card.unread {
+      background: #1e1b4b30;
+      border-color: #6366f160;
+    }
+    .notif-card.unread::before {
+      content: '●';
+      color: #6366f1;
+      font-size: 1.2rem;
+      margin-right: 4px;
+    }
+    .notif-content {
+      flex: 1;
+    }
+    .notif-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 4px;
+    }
+    .notif-message {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      line-height: 1.4;
+      margin-bottom: 8px;
+    }
+    .notif-meta {
+      font-size: 0.75rem;
+      color: #64748b;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .notif-badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+    .badge-urgent { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef444440; }
+    .badge-high { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b40; }
+    .badge-normal { background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid #3b82f640; }
+    .badge-low { background: rgba(100, 116, 139, 0.2); color: #94a3b8; border: 1px solid #64748b40; }
+
+    .notif-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: flex-end;
+    }
+    .btn-notif-action {
+      padding: 6px 12px;
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-notif-action:hover { background: #2563eb; }
+    .btn-icon-sm {
+      padding: 4px 8px;
+      background: transparent;
+      color: #64748b;
+      border: 1px solid #334155;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .btn-icon-sm:hover { background: #334155; color: #fff; }
+
+    /* Preference Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-box {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 500px;
+      padding: 24px;
+    }
+    .pref-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #334155;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <header class="app-header">
+      <div class="header-brand">
+        <a href="/dashboard.html" style="color:inherit; text-decoration:none;"><strong>StudentOS-AI</strong></a>
+        <span style="color:#64748b; margin:0 8px;">/</span>
+        <span>Notifications</span>
+      </div>
+      <div class="header-actions">
+        <a href="/dashboard.html" class="nav-link">Dashboard</a>
+        <a href="/activity.html" class="nav-link">Activity</a>
+        <a href="/recommendations.html" class="nav-link">Recommendations</a>
+        <a href="/opportunities.html" class="nav-link">Opportunities</a>
+        <a href="/news.html" class="nav-link">News</a>
+        <a href="/community.html" class="nav-link">Community</a>
+        <a href="/ai-assistant.html" class="nav-link">AI Copilot</a>
+      </div>
+    </header>
+
+    <main class="notif-container">
+      <div class="notif-header">
+        <div>
+          <h1 style="font-size:1.6rem; color:#f8fafc; margin-bottom:4px;">🔔 Notification Center</h1>
+          <p style="color:#94a3b8; font-size:0.9rem;">Real-time alerts, application status updates, and actionable alerts.</p>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn-header-action" onclick="markAllAsRead()">✓ Mark all read</button>
+          <button class="btn-header-action" onclick="openPrefModal()">⚙ Preferences</button>
+        </div>
+      </div>
+
+      <div class="filter-tabs">
+        <button class="tab-btn active" id="tab-all" onclick="setFilter(false)">All</button>
+        <button class="tab-btn" id="tab-unread" onclick="setFilter(true)">Unread Only</button>
+      </div>
+
+      <div id="notif-list-container" class="notif-list">
+        <p style="color:#94a3b8;">Loading notifications...</p>
+      </div>
+    </main>
+
+    <!-- Preferences Modal -->
+    <div id="pref-modal" class="modal-overlay">
+      <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <h3 style="color:#f8fafc; margin:0;">⚙ Notification Preferences</h3>
+          <button style="background:transparent; border:none; color:#94a3b8; font-size:1.2rem; cursor:pointer;" onclick="closePrefModal()">✕</button>
+        </div>
+        <div id="pref-items-container">
+          <!-- checkboxes rendered here -->
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+          <button class="btn-header-action" onclick="closePrefModal()">Cancel</button>
+          <button class="btn-notif-action" onclick="savePreferences()">Save Preferences</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/notifications.js"></script>
+</body>
+</html>

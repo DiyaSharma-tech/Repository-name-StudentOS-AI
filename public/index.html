@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <main class="auth-page">
+    <form id="register-form" class="auth-card" novalidate>
+      <h1 class="auth-title">Create your StudentOS-AI account</h1>
+
+      <div class="field">
+        <label for="name">Full Name</label>
+        <input type="text" id="name" name="name" autocomplete="name" />
+        <p class="error-text" id="name-error"></p>
+      </div>
+
+      <div class="field">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" autocomplete="email" />
+        <p class="error-text" id="email-error"></p>
+      </div>
+
+      <div class="field">
+        <label for="phone">Phone Number</label>
+        <input
+          type="tel"
+          id="phone"
+          name="phone"
+          placeholder="e.g. +919876543210"
+          autocomplete="tel"
+        />
+        <p class="hint-text">Indian mobile or international (E.164) format.</p>
+        <p class="error-text" id="phone-error"></p>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="new-password" />
+        <p class="hint-text">Minimum 8 characters.</p>
+        <p class="error-text" id="password-error"></p>
+      </div>
+
+      <div class="field">
+        <label for="confirmPassword">Confirm Password</label>
+        <input type="password" id="confirmPassword" name="confirmPassword" autocomplete="new-password" />
+        <p class="error-text" id="confirmPassword-error"></p>
+      </div>
+
+      <button type="submit" id="submit-btn" class="submit-btn">Create Account</button>
+
+      <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+    </form>
+  </main>
+
+  <script src="/js/register.js"></script>
+</body>
+</html>

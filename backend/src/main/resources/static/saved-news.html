@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Saved News & Articles | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/news.css" />
+</head>
+<body>
+  <nav class="arena-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class="nav-btn" href="/interview.html">Mock Interviews</a>
+      <a class="nav-btn" href="/placement.html">Placements</a>
+      <a class="nav-btn" href="/opportunities.html">Opportunities</a>
+      <a class="nav-btn" href="/saved-opportunities.html">Saved</a>
+      <a class="nav-btn" href="/applications.html">Applications</a>
+      <a class="nav-btn" href="/news.html">News</a>
+      <a class="nav-btn" href="/ai-mentor.html">AI Mentor</a>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="arena-container">
+    <div class="page-head">
+      <a class="back-link" href="/news.html" style="color: #60a5fa; text-decoration: none; font-size: 0.9rem;">&larr; Back to News Feed</a>
+      <h1 style="margin-top: 12px;">Saved Articles</h1>
+      <p class="muted">Bookmarked industry news, technology trends, and placement guides.</p>
+    </div>
+
+    <div id="saved-news-list" style="display: flex; flex-direction: column; gap: 16px; margin-top: 20px;">
+      <div class="state-box"><div class="spinner"></div><p>Loading your saved articles...</p></div>
+    </div>
+    <div id="saved-pagination" style="display: flex; justify-content: center; gap: 10px; margin-top: 20px;"></div>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/saved-news.js"></script>
+</body>
+</html>

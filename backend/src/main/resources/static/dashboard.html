@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Dashboard | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/dashboard.css" />
+</head>
+<body>
+  <nav class="dash-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <span class="nav-current">Dashboard</span>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/academic.html">Academic</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class="nav-btn" href="/portfolio.html">Portfolio</a>
+      <a class="nav-btn" href="/project-workspace.html">Project Workspace</a>
+      <a class="nav-btn" href="/interview.html">Mock Interviews</a>
+      <a class="nav-btn" href="/career-copilot.html">Career Copilot</a>
+      <a class="nav-btn" href="/placement.html">Placements</a>
+      <a class="nav-btn" href="/opportunities.html">Opportunities</a>
+      <a class="nav-btn" href="/news.html">News</a>
+      <a class="nav-btn" href="/community.html">Community</a>
+      <a class="nav-btn notif-link" href="/notifications.html">Notifications <span id="notification-badge" class="notif-badge hidden">0</span></a>
+      <a class="nav-btn" href="/ai-mentor.html">AI Mentor</a>
+      <button class="nav-btn" id="refresh-btn" title="Refresh data">Refresh</button>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="dash-container">
+    <div id="state-loading" class="state-box">
+      <div class="spinner"></div>
+      <p class="state-title">Loading your personalized dashboard...</p>
+    </div>
+
+    <div id="state-error" class="state-box hidden">
+      <p class="state-title">Something went wrong</p>
+      <p class="state-text" id="error-message"></p>
+      <button class="state-btn" id="retry-btn">Try Again</button>
+    </div>
+
+    <div id="dashboard" class="dash-grid hidden">
+      <section class="card hero-card">
+        <h2 id="student-title">Hi there</h2>
+        <p class="muted" id="student-subtitle"></p>
+        <p class="muted" id="student-company"></p>
+      </section>
+
+      <section class="card intelligence-card">
+        <div class="card-head">
+          <h2>Current Focus</h2>
+          <a class="nav-btn" id="focus-route" href="/recommendations.html">Open</a>
+        </div>
+        <div id="personalization-content" class="section-fallback"></div>
+      </section>
+
+      <section class="card career-card">
+        <div class="card-head">
+          <h2>Career Copilot</h2>
+          <a class="nav-btn" href="/career-copilot.html">Open</a>
+        </div>
+        <div id="career-content" class="section-fallback"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Project Portfolio</h2>
+          <a class="nav-btn" href="/portfolio.html">Manage</a>
+        </div>
+        <div id="portfolio-content" class="section-fallback"></div>
+      </section>
+
+      <section class="card wide" id="study-plan">
+        <div class="card-head">
+          <h2>Today's Plan</h2>
+          <button class="nav-btn" id="study-plan-regenerate">Regenerate</button>
+        </div>
+        <div id="study-plan-content" class="section-fallback"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Important Alerts</h2>
+          <a class="nav-btn" href="/notifications.html">Open</a>
+        </div>
+        <div id="notifications-content" class="section-fallback"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Resume Health</h2>
+        </div>
+        <div id="resume-content" class="section-fallback"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Learning Progress</h2>
+        </div>
+        <div id="learning-content" class="section-fallback"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Coding Progress</h2>
+        </div>
+        <div id="coding-content" class="section-fallback"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Roadmap</h2>
+        </div>
+        <div id="roadmap-content" class="section-fallback"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Placement Readiness</h2>
+        </div>
+        <div id="placement-content" class="section-fallback"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Interview Practice</h2>
+          <a class="nav-btn" href="/interview.html">Start Interview</a>
+        </div>
+        <div id="interview-content" class="section-fallback"></div>
+      </section>
+
+      <section class="card wide">
+        <div class="card-head">
+          <h2>Achievements</h2>
+        </div>
+        <div id="achievements-content" class="section-fallback"></div>
+      </section>
+
+      <section class="card wide">
+        <div class="card-head">
+          <h2>Recommended For You</h2>
+        </div>
+        <div id="recommendations-content" class="section-fallback"></div>
+      </section>
+
+      <section class="card wide">
+        <div class="card-head">
+          <h2>Top Opportunities</h2>
+          <a class="nav-btn" href="/opportunities.html">Browse All</a>
+        </div>
+        <div id="opportunities-content" class="section-fallback"></div>
+      </section>
+
+      <section class="card wide">
+        <div class="card-head">
+          <h2>AI Mentor</h2>
+          <a class="nav-btn" href="/ai-mentor.html">Chat with Mentor</a>
+        </div>
+        <div id="mentor-content" class="section-fallback"></div>
+      </section>
+
+      <section class="card wide">
+        <div class="card-head">
+          <h2>Recent Activity</h2>
+        </div>
+        <div id="activity-content" class="section-fallback"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

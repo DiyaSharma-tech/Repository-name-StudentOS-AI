@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Placement Office | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/placement.css" />
+</head>
+<body>
+  <nav class="arena-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/placement.html">Placements</a>
+      <a class='nav-btn' href='/opportunities.html'>Opportunities</a>
+      <span class="nav-current">Placement Office (Admin)</span>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="arena-container">
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-overview">Overview</button>
+      <button class="tab-btn" id="tab-drives">Manage Drives</button>
+      <button class="tab-btn" id="tab-pipeline">Candidate Pipeline</button>
+    </div>
+
+    <!-- Overview -->
+    <section id="view-overview">
+      <div id="dashboard-stats">
+        <div class="state-box"><div class="spinner"></div><p>Loading dashboard...</p></div>
+      </div>
+    </section>
+
+    <!-- Manage drives -->
+    <section id="view-drives" class="hidden">
+      <div class="card filter-bar">
+        <button class="nav-btn" id="new-drive-btn">+ New drive</button>
+      </div>
+      <div id="drives-list">
+        <div class="state-box"><div class="spinner"></div><p>Loading drives...</p></div>
+      </div>
+    </section>
+
+    <!-- Pipeline -->
+    <section id="view-pipeline" class="hidden">
+      <div class="card filter-bar">
+        <input type="number" id="pipeline-drive-id" placeholder="Drive ID (optional)" />
+        <select id="pipeline-status">
+          <option value="">All statuses</option>
+          <option value="APPLIED">Applied</option>
+          <option value="SHORTLISTED">Shortlisted</option>
+          <option value="ASSESSMENT">Assessment</option>
+          <option value="INTERVIEW">Interview</option>
+          <option value="SELECTED">Selected</option>
+          <option value="OFFERED">Offered</option>
+          <option value="REJECTED">Rejected</option>
+          <option value="WITHDRAWN">Withdrawn</option>
+        </select>
+        <button class="nav-btn" id="pipeline-filter-btn">Filter</button>
+      </div>
+      <div id="pipeline-list">
+        <div class="state-box"><div class="spinner"></div><p>Loading candidates...</p></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- New/Edit drive modal -->
+  <div id="drive-modal" class="modal hidden">
+    <div class="modal-box">
+      <h3 id="drive-modal-title">New placement drive</h3>
+      <div class="form-grid" id="drive-form">
+        <label>Company ID<input type="number" id="f-company-id" required /></label>
+        <label>Title<input type="text" id="f-title" required /></label>
+        <label>Role<input type="text" id="f-role" required /></label>
+        <label>Location<input type="text" id="f-location" /></label>
+        <label>Drive type<input type="text" id="f-drive-type" placeholder="ON_CAMPUS" /></label>
+        <label>Start date<input type="date" id="f-start-date" /></label>
+        <label>End date<input type="date" id="f-end-date" /></label>
+        <label>Application deadline<input type="date" id="f-deadline" /></label>
+        <label>Min CGPA<input type="number" step="0.01" id="f-cgpa" /></label>
+        <label>Max backlogs<input type="number" id="f-backlogs" /></label>
+        <label>Required degree<input type="text" id="f-degree" /></label>
+        <label>Required branch<input type="text" id="f-branch" /></label>
+        <label>Salary min<input type="number" step="0.01" id="f-salary-min" /></label>
+        <label>Salary max<input type="number" step="0.01" id="f-salary-max" /></label>
+        <label class="full">Required skills (comma separated)<input type="text" id="f-skills" /></label>
+        <label class="full">Description<textarea id="f-description" rows="3"></textarea></label>
+      </div>
+      <div class="modal-actions">
+        <button class="nav-btn" id="drive-modal-cancel">Cancel</button>
+        <button class="nav-btn" id="drive-modal-save">Save drive</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application detail modal -->
+  <div id="app-modal" class="modal hidden">
+    <div class="modal-box wide">
+      <h3 id="app-modal-title">Candidate</h3>
+      <div id="app-modal-body"></div>
+      <div class="modal-actions">
+        <button class="nav-btn" id="app-modal-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast">
+    <h4 id="toast-title"></h4>
+    <p id="toast-message"></p>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/placement-admin.js"></script>
+</body>
+</html>

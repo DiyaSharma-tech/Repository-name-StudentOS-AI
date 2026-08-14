@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Workspace | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/project-workspace.css" />
+</head>
+<body>
+  <nav class="top-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/portfolio.html">Portfolio</a>
+      <a class="nav-btn" href="/career-copilot.html">Career Copilot</a>
+      <span class="nav-current">Project Workspace</span>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <p class="kicker">Builder</p>
+        <h1>Project Workspace</h1>
+        <p class="muted">Plan, build, test, deploy, and convert completed work into portfolio evidence.</p>
+      </div>
+      <div class="hero-actions">
+        <select id="project-select"></select>
+        <button class="primary-btn" id="create-workspace-project-btn" type="button">Create Project</button>
+      </div>
+    </section>
+
+    <section id="empty-state" class="state-card hidden">
+      <h2>Start building your first project.</h2>
+      <p>Add a project in Portfolio, then return here to plan tasks, milestones, testing and deployment.</p>
+      <button class="primary-btn" id="empty-create-project-btn" type="button">Add Project</button>
+    </section>
+
+    <section id="workspace" class="hidden">
+      <div id="overview" class="overview-grid"></div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="tasks">Tasks</button>
+        <button class="tab" data-tab="milestones">Milestones</button>
+        <button class="tab" data-tab="requirements">Requirements</button>
+        <button class="tab" data-tab="features">Features</button>
+        <button class="tab" data-tab="testing">Testing</button>
+        <button class="tab" data-tab="deployment">Deployment</button>
+        <button class="tab" data-tab="docs">Documentation</button>
+        <button class="tab" data-tab="team">Team</button>
+        <button class="tab" data-tab="ai">AI Planner</button>
+      </div>
+
+      <section class="panel tab-panel" id="tab-tasks"></section>
+      <section class="panel tab-panel hidden" id="tab-milestones"></section>
+      <section class="panel tab-panel hidden" id="tab-requirements"></section>
+      <section class="panel tab-panel hidden" id="tab-features"></section>
+      <section class="panel tab-panel hidden" id="tab-testing"></section>
+      <section class="panel tab-panel hidden" id="tab-deployment"></section>
+      <section class="panel tab-panel hidden" id="tab-docs"></section>
+      <section class="panel tab-panel hidden" id="tab-team"></section>
+      <section class="panel tab-panel hidden" id="tab-ai"></section>
+    </section>
+  </main>
+
+  <dialog id="workspace-project-dialog">
+    <form id="workspace-project-form" method="dialog" class="doc-form">
+      <div class="panel-head">
+        <h2>Create Project</h2>
+        <button class="nav-btn" id="close-project-dialog-btn" type="button">Close</button>
+      </div>
+      <label>Project Name *<input id="workspace-project-title" maxlength="140" required /></label>
+      <label>Description<textarea id="workspace-project-description" maxlength="4000" rows="3"></textarea></label>
+      <label>Problem<textarea id="workspace-project-problem" maxlength="1500" rows="3"></textarea></label>
+      <label>Solution<textarea id="workspace-project-solution" maxlength="1500" rows="3"></textarea></label>
+      <label>Technologies<input id="workspace-project-technologies" placeholder="Java, Spring Boot, MySQL" /></label>
+      <button class="primary-btn" type="submit">Save Project</button>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/project-workspace.js"></script>
+</body>
+</html>

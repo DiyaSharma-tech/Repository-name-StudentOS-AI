@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Mentor | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/ai-mentor.css" />
+</head>
+<body>
+  <nav class="ai-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class='nav-btn' href='/placement.html'>Placements</a>
+      <a class='nav-btn' href='/opportunities.html'>Opportunities</a>
+      <a class="nav-btn" href="/interview.html">Mock Interviews</a>
+      <span class="nav-current">AI Mentor</span>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+    <button class="nav-btn menu-btn" id="menu-btn" title="Conversations">&#9776; Chats</button>
+  </nav>
+
+  <main class="ai-container">
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <aside class="ai-sidebar" id="ai-sidebar">
+      <button class="state-btn new-chat-btn" id="new-chat-btn">+ New Chat</button>
+
+      <div class="usage-box" id="usage-box">
+        <p class="muted small">Mentor usage</p>
+        <div class="progress-track"><div class="progress-fill" id="usage-fill" style="width: 0%"></div></div>
+        <p class="muted small" id="usage-label"></p>
+      </div>
+
+      <div class="conversation-list" id="conversation-list"></div>
+    </aside>
+
+    <section class="ai-chat">
+      <header class="chat-header">
+        <div>
+          <h1 id="chat-title">AI Mentor</h1>
+          <p class="muted small">Your personal study, career and placement guide - grounded in your real StudentOS-AI data.</p>
+        </div>
+        <button class="nav-btn" id="clear-chat-btn" title="Clear conversation">Clear chat</button>
+      </header>
+
+      <div class="chat-window" id="chat-window">
+        <div class="chat-empty" id="chat-empty">
+          <div class="empty-icon">&#129302;</div>
+          <h2>How can I help you today?</h2>
+          <p class="muted">Ask about study plans, coding practice, resume tips, placements or your career goal.</p>
+          <div class="quick-chips" id="quick-chips">
+            <button class="chip" data-q="Plan my study for this week based on my weakest subjects">Plan my study week</button>
+            <button class="chip" data-q="Which coding topic should I practice first?">What should I practice coding?</button>
+            <button class="chip" data-q="How do I improve my placement readiness?">Improve placement readiness</button>
+            <button class="chip" data-q="Review my resume and tell me what to fix">Review my resume</button>
+          </div>
+        </div>
+      </div>
+
+      <form class="chat-input" id="chat-form">
+        <textarea id="message-input" rows="1" maxlength="4000"
+          placeholder="Ask your mentor anything about your learning journey..."></textarea>
+        <button type="submit" class="state-btn send-btn" id="send-btn">Send</button>
+      </form>
+      <p class="muted small chat-footer-note" id="usage-note"></p>
+    </section>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/ai-mentor.js"></script>
+</body>
+</html>

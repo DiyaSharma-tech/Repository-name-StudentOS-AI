@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Portfolio | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/portfolio.css" />
+</head>
+<body>
+  <nav class="top-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/resume.html">Resume</a>
+      <a class="nav-btn" href="/career-copilot.html">Career Copilot</a>
+      <a class="nav-btn" href="/project-workspace.html">Workspace</a>
+      <span class="nav-current">Portfolio</span>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="page-head">
+      <div>
+        <p class="kicker">Project Portfolio</p>
+        <h1>My Project Portfolio</h1>
+        <p class="muted" id="portfolio-insight">Build practical evidence for your target role.</p>
+      </div>
+      <div class="head-actions">
+        <button class="primary-btn" id="add-project-btn">Add Project</button>
+        <button class="nav-btn" id="open-github-btn">Connect GitHub</button>
+      </div>
+    </section>
+
+    <section class="summary-grid" id="summary-grid"></section>
+
+    <section class="toolbar">
+      <input id="search-input" type="search" placeholder="Search projects or technologies" />
+      <select id="technology-filter"><option value="">All technologies</option></select>
+      <select id="category-filter"><option value="">All categories</option></select>
+      <select id="status-filter"><option value="">All statuses</option></select>
+      <button class="nav-btn" id="filter-btn">Filter</button>
+      <button class="nav-btn" id="clear-btn">Clear</button>
+    </section>
+
+    <section class="github-panel hidden" id="github-panel">
+      <div class="panel-head">
+        <h2>GitHub</h2>
+        <button class="nav-btn" id="load-repos-btn">Load Public Repositories</button>
+      </div>
+      <p class="muted" id="github-status"></p>
+      <form id="import-form" class="inline-form">
+        <input id="github-url-input" type="url" placeholder="https://github.com/owner/repository" />
+        <button class="primary-btn" type="submit">Import</button>
+      </form>
+      <div id="repo-list" class="repo-list"></div>
+    </section>
+
+    <section id="project-list" class="project-grid"></section>
+  </main>
+
+  <dialog id="project-dialog">
+    <form id="project-form" method="dialog">
+      <div class="panel-head">
+        <h2 id="dialog-title">Add Project</h2>
+        <button class="nav-btn" value="cancel" type="button" id="close-dialog-btn">Close</button>
+      </div>
+      <input type="hidden" id="project-id" />
+      <label>Project Name *<input id="project-title" maxlength="140" required /></label>
+      <label>Description<textarea id="project-description" maxlength="4000" rows="4" placeholder="Describe what the project does."></textarea></label>
+      <div class="form-grid">
+        <label>Problem<textarea id="project-problem" maxlength="1500" rows="3"></textarea></label>
+        <label>Solution<textarea id="project-solution" maxlength="1500" rows="3"></textarea></label>
+      </div>
+      <label>Result / Outcome<textarea id="project-outcome" maxlength="1500" rows="3" placeholder="Use only real results or leave blank."></textarea></label>
+      <label>Technologies<input id="project-technologies" placeholder="Java, Spring Boot, MySQL" /></label>
+      <div class="form-grid">
+        <label>Category<select id="project-category"></select></label>
+        <label>Status<select id="project-status"></select></label>
+      </div>
+      <label>Role<input id="project-role" maxlength="120" placeholder="Backend developer, team lead, solo builder" /></label>
+      <div class="form-grid">
+        <label>GitHub URL<input id="project-github" type="url" maxlength="400" placeholder="https://github.com/owner/repo" /></label>
+        <label>Live Demo URL<input id="project-live" type="url" maxlength="400" placeholder="https://..." /></label>
+      </div>
+      <div class="form-grid">
+        <label>Start Date<input id="project-start" type="date" /></label>
+        <label>End Date<input id="project-end" type="date" /></label>
+      </div>
+      <div class="checks">
+        <label><input id="project-featured" type="checkbox" /> Featured</label>
+        <label><input id="project-resume" type="checkbox" /> Resume-ready</label>
+      </div>
+      <div class="dialog-actions">
+        <button class="primary-btn" type="submit">Save Project</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/portfolio.js"></script>
+</body>
+</html>

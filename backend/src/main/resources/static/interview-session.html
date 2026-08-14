@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interview Session | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/interview.css" />
+</head>
+<body>
+  <nav class="arena-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/interview.html">Mock Interviews</a>
+      <a class='nav-btn' href='/placement.html'>Placements</a>
+      <a class='nav-btn' href='/opportunities.html'>Opportunities</a>
+      <span class="nav-current">Interview Session</span>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="arena-container session-layout">
+    <div class="session-head">
+      <div>
+        <h1 id="session-title">Interview</h1>
+        <p class="muted" id="session-meta"></p>
+      </div>
+      <div class="session-progress">
+        <span id="session-count" class="count-badge">1 / 10</span>
+        <button class="btn danger" id="abandon-btn">End session</button>
+      </div>
+    </div>
+    <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+
+    <section class="card question-card" id="question-card">
+      <div class="question-meta">
+        <span class="tag" id="q-type"></span>
+        <span class="tag" id="q-difficulty"></span>
+        <span class="tag" id="q-topic"></span>
+      </div>
+      <p class="question-text" id="q-text"></p>
+      <form id="answer-form">
+        <textarea id="answer-input" maxlength="20000" placeholder="Type your answer here..." required></textarea>
+        <div class="answer-actions">
+          <span class="muted small" id="answer-count">0 / 20000</span>
+          <button type="submit" class="btn primary" id="submit-btn">Submit answer</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card hidden" id="feedback-card">
+      <h3>AI Feedback</h3>
+      <div id="feedback-body"></div>
+      <div class="feedback-nav">
+        <button class="btn primary" id="next-btn">Next question</button>
+        <button class="btn primary hidden" id="finish-btn">Finish interview</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/auth.js"></script>
+  <script src="/js/interview-session.js"></script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coding Arena | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/coding.css" />
+</head>
+<body>
+  <nav class="arena-nav">
+    <div class="brand-group">
+      <span class="brand">StudentOS-AI</span>
+      <span class="badge" style="background: rgba(56, 189, 248, 0.15); color: var(--accent); font-size: 11px;">Coding</span>
+    </div>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/opportunities.html">Opportunities</a>
+      <a class="nav-btn" href="/ai-mentor.html">AI Mentor</a>
+      <span class="nav-current">Coding</span>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="arena-container">
+    <!-- Hero Analytics Strip -->
+    <div class="coding-hero-card" id="hero-analytics">
+      <div class="hero-stat-main">
+        <div class="hero-label">Coding Mastery</div>
+        <div class="hero-solved-count"><span id="stat-solved">0</span> <span class="hero-total">/ <span id="stat-total">10</span></span></div>
+        <div class="hero-subtext">Problems Solved</div>
+      </div>
+      <div class="hero-stat-group">
+        <div class="stat-pill easy">
+          <span class="pill-label">Easy</span>
+          <span class="pill-val" id="stat-easy">0</span>
+        </div>
+        <div class="stat-pill medium">
+          <span class="pill-label">Medium</span>
+          <span class="pill-val" id="stat-medium">0</span>
+        </div>
+        <div class="stat-pill hard">
+          <span class="pill-label">Hard</span>
+          <span class="pill-val" id="stat-hard">0</span>
+        </div>
+      </div>
+      <div class="hero-stat-metrics">
+        <div class="metric-box">
+          <span class="metric-val" id="stat-streak">0 🔥</span>
+          <span class="metric-lbl">Day Streak</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-val" id="stat-xp">0</span>
+          <span class="metric-lbl">Coding XP</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-val" id="stat-accuracy">0%</span>
+          <span class="metric-lbl">Accuracy</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-problems">Problems</button>
+      <button class="tab-btn" id="tab-recommendations">AI Recommendations</button>
+      <button class="tab-btn" id="tab-progress">Progress</button>
+      <button class="tab-btn" id="tab-submissions-global">Submissions</button>
+      <button class="tab-btn" id="tab-leaderboard">Leaderboard</button>
+    </div>
+
+    <!-- Problems tab -->
+    <section id="view-problems">
+      <div class="card filter-bar">
+        <div class="filter-search-wrap">
+          <input type="search" id="search-input" placeholder="🔍 Search problems by title or keyword (e.g. Two Sum, Substring, Tree)..." />
+        </div>
+        <div class="filter-controls">
+          <select id="difficulty-select">
+            <option value="">All Difficulties</option>
+            <option value="EASY">Easy</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="HARD">Hard</option>
+          </select>
+          <select id="topic-select">
+            <option value="">All Topics</option>
+          </select>
+          <select id="status-select">
+            <option value="">All Status</option>
+            <option value="SOLVED">Solved</option>
+            <option value="UNSOLVED">Unsolved</option>
+          </select>
+          <button class="nav-btn primary-btn" id="apply-filter-btn">Filter</button>
+          <button class="nav-btn" id="reset-filter-btn">Reset</button>
+        </div>
+      </div>
+
+      <div id="problems-list">
+        <div class="state-box">
+          <div class="spinner"></div>
+          <p>Loading problem set...</p>
+        </div>
+      </div>
+
+      <div class="pagination hidden" id="pagination">
+        <button id="prev-page" class="nav-btn">&larr; Prev</button>
+        <span id="page-info" style="font-size: 13px; color: var(--muted);"></span>
+        <button id="next-page" class="nav-btn">Next &rarr;</button>
+      </div>
+    </section>
+
+    <!-- Recommendations tab -->
+    <section id="view-recommendations" class="hidden">
+      <div class="card">
+        <div class="card-header-flex">
+          <div>
+            <h3>🤖 Recommended Next Challenges</h3>
+            <p class="muted" style="font-size: 13px; margin-top: 4px;">Tailored by AI to target your detected skill gaps and career goals.</p>
+          </div>
+        </div>
+        <div id="recommendations-list" class="rec-grid"></div>
+      </div>
+    </section>
+
+    <!-- Progress tab -->
+    <section id="view-progress" class="hidden">
+      <div class="stats-grid" id="progress-stats"></div>
+      
+      <div class="card">
+        <div class="card-header-flex">
+          <h3>📊 Topic Mastery Breakdown</h3>
+          <span class="muted" style="font-size: 12px;">Based on verified accepted submissions</span>
+        </div>
+        <div id="topic-progress" class="topic-bars-grid"></div>
+      </div>
+
+      <div class="card">
+        <h3>📅 Activity Heatmap (Last 7 Weeks)</h3>
+        <p class="muted" style="color: var(--muted); font-size: 12px; margin: 4px 0 14px;">Daily problem-solving consistency. Highlighted squares reflect active days.</p>
+        <div class="calendar" id="activity-calendar"></div>
+      </div>
+    </section>
+
+    <!-- Submissions tab -->
+    <section id="view-submissions-global" class="hidden">
+      <div class="card">
+        <div class="card-header-flex">
+          <h3>📜 All Coding Submissions</h3>
+          <button class="nav-btn" id="refresh-global-sub-btn" style="font-size: 11px;">Refresh</button>
+        </div>
+        <table class="leaderboard-table">
+          <thead>
+            <tr>
+              <th style="width: 80px;">#</th>
+              <th>Problem</th>
+              <th>Language</th>
+              <th>Status</th>
+              <th>Passed</th>
+              <th>Runtime</th>
+              <th>Score</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="global-submissions-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Leaderboard tab -->
+    <section id="view-leaderboard" class="hidden">
+      <div class="card leaderboard">
+        <div class="card-header-flex">
+          <h3>🏆 Coding Arena Leaderboard</h3>
+          <span class="badge" style="background: var(--chip-bg);">Top Engineers</span>
+        </div>
+        <table class="leaderboard-table">
+          <thead>
+            <tr>
+              <th style="width: 80px;">Rank</th>
+              <th>Student</th>
+              <th>Solved</th>
+              <th>Coding XP</th>
+              <th>Level</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-body"></tbody>
+        </table>
+        <p id="leaderboard-mine" class="muted" style="color: var(--muted); font-size: 13px; margin-top: 14px;"></p>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast hidden" id="toast">
+    <h4 id="toast-title"></h4>
+    <p id="toast-message"></p>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/coding.js"></script>
+</body>
+</html>

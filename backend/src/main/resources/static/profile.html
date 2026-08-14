@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My AI Identity | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/profile.css" />
+</head>
+<body>
+  <nav class="profile-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class='nav-btn' href='/placement.html'>Placements</a>
+      <a class='nav-btn' href='/opportunities.html'>Opportunities</a>
+      <a class='nav-btn' href='/ai-mentor.html'>AI Mentor</a>
+<button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="profile-container">
+    <div class="profile-header">
+      <h1>My AI Identity</h1>
+      <button class="edit-btn" id="edit-btn" disabled title="Available in the next update (Profile Update story)">
+        Edit Profile
+      </button>
+    </div>
+
+    <div id="state-loading" class="state-box">
+      <div class="spinner"></div>
+      <p class="state-title">Loading your AI Identity...</p>
+    </div>
+
+    <div id="state-error" class="state-box hidden">
+      <p class="state-title">Something went wrong</p>
+      <p class="state-text" id="error-message"></p>
+      <button class="state-btn" id="retry-btn">Try Again</button>
+    </div>
+
+    <div id="state-empty" class="state-box hidden">
+      <p class="state-title">Your AI Identity is not complete yet</p>
+      <p class="state-text">Complete your AI Identity to personalize StudentOS-AI.</p>
+      <button class="state-btn" id="complete-btn">Complete Profile</button>
+    </div>
+
+    <div id="state-success" class="hidden">
+      <section class="section-card">
+        <h2 class="section-title">Personal Information</h2>
+        <div class="info-grid" id="personal-info"></div>
+      </section>
+
+      <section class="section-card">
+        <h2 class="section-title">Academic Information</h2>
+        <div class="info-grid" id="academic-info"></div>
+      </section>
+
+      <section class="section-card">
+        <h2 class="section-title">Skills &amp; Interests</h2>
+        <div class="info-grid" id="skills-info"></div>
+      </section>
+
+      <section class="section-card">
+        <h2 class="section-title">Career Information</h2>
+        <div class="info-grid" id="career-info"></div>
+      </section>
+
+      <section class="section-card">
+        <h2 class="section-title">Professional Links</h2>
+        <div class="link-list" id="links-info"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/profile.js"></script>
+</body>
+</html>

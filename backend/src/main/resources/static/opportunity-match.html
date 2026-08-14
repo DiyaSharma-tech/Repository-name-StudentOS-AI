@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Match Breakdown | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/opportunities.css" />
+  <link rel="stylesheet" href="/css/opportunity-details.css" />
+</head>
+<body>
+  <nav class="arena-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class="nav-btn" href="/interview.html">Mock Interviews</a>
+      <a class='nav-btn' href='/placement.html'>Placements</a>
+      <a class="nav-btn" href="/opportunities.html">Opportunities</a>
+      <a class="nav-btn" href="/saved-opportunities.html">Saved</a>
+      <a class="nav-btn" href="/ai-mentor.html">AI Mentor</a>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="arena-container" id="match-root">
+    <a class="back-link" href="/opportunities.html">&larr; Back to opportunities</a>
+    <div class="state-box"><div class="spinner"></div><p>Loading match breakdown...</p></div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/opportunity-match.js"></script>
+</body>
+</html>

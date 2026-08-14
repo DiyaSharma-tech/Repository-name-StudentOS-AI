@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Resumes | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/resume.css" />
+</head>
+<body>
+  <nav class="resume-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class='nav-btn' href='/placement.html'>Placements</a>
+      <a class='nav-btn' href='/opportunities.html'>Opportunities</a>
+      <a class='nav-btn' href='/interview.html'>Mock Interviews</a>
+      <a class='nav-btn' href='/ai-mentor.html'>AI Mentor</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <span class="nav-current">Resume</span>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="resume-container">
+    <div id="state-loading" class="state-box">
+      <div class="spinner"></div>
+      <p class="state-title">Loading Resumes...</p>
+    </div>
+
+    <div id="state-error" class="state-box hidden">
+      <p class="state-title">Unable to load resumes.</p>
+      <p class="state-text" id="error-message"></p>
+      <button class="state-btn" id="retry-btn">Try Again</button>
+    </div>
+
+    <div id="state-empty" class="state-box hidden">
+      <h2 class="state-title">You don't have a resume yet.</h2>
+      <p class="state-text">Create your resume using your StudentOS-AI profile, or upload an existing PDF/DOCX to get analyzed.</p>
+      <div class="empty-actions">
+        <a class="state-btn" href="/resume-builder.html">Build Resume</a>
+      </div>
+    </div>
+
+    <div id="resume-list" class="resume-list hidden"></div>
+    <div id="upload-message" class="upload-message hidden"></div>
+    <div id="resume-list-actions" class="resume-list-actions hidden">
+      <a class="state-btn" href="/resume-builder.html">Create New Resume</a>
+      <label class="state-btn upload-btn">Upload Resume
+        <input type="file" id="upload-input" accept=".pdf,.docx" hidden />
+      </label>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/resume.js"></script>
+</body>
+</html>

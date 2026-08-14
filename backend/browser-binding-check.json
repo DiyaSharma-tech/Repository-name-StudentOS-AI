@@ -1,0 +1,11 @@
+{
+  "hasAgent": true,
+  "hasBrowsers": true,
+  "hasBrowser": true,
+  "keys": [
+    "browserId",
+    "capabilities",
+    "tabs",
+    "user"
+  ]
+}

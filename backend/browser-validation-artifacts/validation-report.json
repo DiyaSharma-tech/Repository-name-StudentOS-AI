@@ -1,0 +1,96 @@
+{
+  "generatedAt": "2026-08-14T10:48:05.823Z",
+  "baseUrl": "http://localhost:8081",
+  "authMode": "browser UI login with a@student.com",
+  "seededValidationOpportunity": "US40 Validation Backend Intern",
+  "screenshotsDir": "C:/Users/MSI PC/OneDrive/Desktop/Developement/Student AI/backend/browser-validation-artifacts",
+  "passed": 17,
+  "failed": 0,
+  "results": [
+    {
+      "name": "Browser E2E login through UI",
+      "ok": true,
+      "detail": "http://localhost:8081/dashboard.html"
+    },
+    {
+      "name": "Desktop opportunities page renders cards",
+      "ok": true,
+      "detail": "cards=1"
+    },
+    {
+      "name": "Desktop opportunities accessibility audit",
+      "ok": true,
+      "detail": "{\"interactive\":[],\"imgAlt\":[]}"
+    },
+    {
+      "name": "Search executes in browser",
+      "ok": true,
+      "detail": "cards=1"
+    },
+    {
+      "name": "Filter and sort controls are present for browser use",
+      "ok": true,
+      "detail": "type, experience, remote, eligible, saved, sort"
+    },
+    {
+      "name": "Opportunity detail opens in browser",
+      "ok": true,
+      "detail": "http://localhost:8081/opportunity-details.html?id=1"
+    },
+    {
+      "name": "Match formula/explanation is visible",
+      "ok": true,
+      "detail": "explainerItems=2; \n    \n      \n        \n          \n            Internship\n            ACTIVE\n            \n          \n          US40 Validation Backend Intern\n          \n            Open opportunity ·\n            Backend Developer Intern ·\n            Remote\n             · Remot"
+    },
+    {
+      "name": "Desktop opportunity detail accessibility audit",
+      "ok": true,
+      "detail": "{\"interactive\":[],\"imgAlt\":[]}"
+    },
+    {
+      "name": "Applications page opens in browser",
+      "ok": true,
+      "detail": "You haven't applied to any opportunities yet.Browse Opportunities"
+    },
+    {
+      "name": "Applications command center state is valid",
+      "ok": true,
+      "detail": "cards=0"
+    },
+    {
+      "name": "Desktop applications accessibility audit",
+      "ok": true,
+      "detail": "{\"interactive\":[],\"imgAlt\":[]}"
+    },
+    {
+      "name": "Mobile opportunities screenshot captured at 390px viewport",
+      "ok": true,
+      "detail": "viewport=390; scrollWidth=390"
+    },
+    {
+      "name": "Mobile opportunities has no horizontal overflow",
+      "ok": true,
+      "detail": "overflow=0; scrollWidth=390; viewport=390"
+    },
+    {
+      "name": "Mobile opportunities accessibility audit",
+      "ok": true,
+      "detail": "{\"interactive\":[],\"imgAlt\":[]}"
+    },
+    {
+      "name": "Mobile applications screenshot captured at 390px viewport",
+      "ok": true,
+      "detail": "viewport=390; scrollWidth=390"
+    },
+    {
+      "name": "Mobile applications has no horizontal overflow",
+      "ok": true,
+      "detail": "overflow=0; scrollWidth=390; viewport=390"
+    },
+    {
+      "name": "Mobile applications accessibility audit",
+      "ok": true,
+      "detail": "{\"interactive\":[],\"imgAlt\":[]}"
+    }
+  ]
+}

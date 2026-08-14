@@ -1,0 +1,7 @@
+{
+  "hasApi": false,
+  "hasLocalStorage": false,
+  "hasWindow": true,
+  "title": "Login | StudentOS-AI",
+  "url": "http://localhost:8081/login.html"
+}

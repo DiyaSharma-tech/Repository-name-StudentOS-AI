@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><span class="brand-mark">S</span><span>StudentOS-AI</span></div>
+      <div class="admin-identity"><strong id="admin-name">Administrator</strong><span id="admin-role">Loading...</span></div>
+      <nav class="nav-list" id="admin-nav" aria-label="Admin navigation">
+        <button class="nav-item active" data-view="dashboard">Dashboard</button>
+        <button class="nav-item" data-view="users" data-roles="SUPER_ADMIN,ADMIN">Users</button>
+        <button class="nav-item" data-view="communities" data-roles="SUPER_ADMIN,ADMIN,MODERATOR,CONTENT_MODERATOR">Communities</button>
+        <button class="nav-item" data-view="moderation" data-roles="SUPER_ADMIN,ADMIN,MODERATOR,CONTENT_MODERATOR">Moderation</button>
+        <button class="nav-item" data-view="reports" data-roles="SUPER_ADMIN,ADMIN,MODERATOR,CONTENT_MODERATOR">Reports</button>
+        <button class="nav-item" data-view="opportunities" data-roles="SUPER_ADMIN,ADMIN,PLACEMENT_ADMIN">Opportunities</button>
+        <a class="nav-item" href="/admin-news.html" style="text-decoration:none; display:flex; align-items:center;" data-roles="SUPER_ADMIN,ADMIN,PLACEMENT_ADMIN,MODERATOR,CONTENT_MODERATOR">News & Editorial</a>
+        <button class="nav-item" data-view="announcements" data-roles="SUPER_ADMIN,ADMIN">Announcements</button>
+        <button class="nav-item" data-view="notifications" data-roles="SUPER_ADMIN,ADMIN">Broadcast Notifications</button>
+        <button class="nav-item" data-view="analytics" data-roles="SUPER_ADMIN,ADMIN,PLACEMENT_ADMIN">Analytics</button>
+        <button class="nav-item" data-view="audit" data-roles="SUPER_ADMIN,ADMIN">Audit Logs</button>
+        <button class="nav-item" data-view="settings" data-roles="SUPER_ADMIN">Settings</button>
+      </nav>
+      <button class="logout-button" id="logout-button">Log out</button>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="menu-button" id="menu-button" type="button" aria-label="Toggle navigation">&#9776;</button>
+        <div><p class="eyebrow">Platform administration</p><h1 id="view-title">Dashboard</h1></div>
+        <div class="health-pill"><span id="health-dot"></span><span id="health-text">Checking system</span></div>
+      </header>
+      <div class="notice" id="notice" role="status" aria-live="polite"></div>
+      <section class="content" id="admin-content"><div class="loading">Loading platform data...</div></section>
+    </main>
+  </div>
+
+  <dialog id="admin-dialog">
+    <form method="dialog" class="dialog-shell">
+      <div class="dialog-header"><h2 id="dialog-title">Details</h2><button value="cancel" aria-label="Close">&times;</button></div>
+      <div id="dialog-content"></div>
+    </form>
+  </dialog>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

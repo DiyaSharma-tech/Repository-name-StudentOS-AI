@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Career Copilot | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/career-copilot.css" />
+</head>
+<body>
+  <nav class="top-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/resume.html">Resume</a>
+      <a class="nav-btn" href="/portfolio.html">Portfolio</a>
+      <a class="nav-btn" href="/coding.html">Coding</a>
+      <a class="nav-btn" href="/interview.html">Interviews</a>
+      <a class="nav-btn" href="/opportunities.html">Opportunities</a>
+      <span class="nav-current">Career Copilot</span>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <p id="role-kicker" class="kicker">Career Copilot</p>
+        <h1 id="target-role">Career readiness</h1>
+        <p id="career-context" class="muted"></p>
+      </div>
+      <div class="score-panel">
+        <span id="readiness-score">--</span>
+        <small id="readiness-state">Loading</small>
+      </div>
+    </section>
+
+    <div id="state-loading" class="state-box">
+      <div class="spinner"></div>
+      <p>Loading career intelligence...</p>
+    </div>
+
+    <div id="state-error" class="state-box hidden">
+      <p id="error-message"></p>
+      <button class="nav-btn" id="retry-btn">Try Again</button>
+    </div>
+
+    <div id="career-app" class="layout hidden">
+      <section class="panel next-action-panel">
+        <div class="panel-head">
+          <h2>Next Best Career Action</h2>
+          <button class="nav-btn" id="sync-study-plan-btn">Sync Study Plan</button>
+        </div>
+        <div id="next-action"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Readiness Breakdown</h2>
+        </div>
+        <div id="readiness-dimensions" class="bars"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Skill Gap Evidence</h2>
+        </div>
+        <div id="skill-gap"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Resume Intelligence</h2>
+          <a class="nav-btn" href="/resume-analysis.html">Improve</a>
+        </div>
+        <div id="resume-intel"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Coding Intelligence</h2>
+          <a class="nav-btn" href="/coding.html">Practice</a>
+        </div>
+        <div id="coding-intel"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Interview Intelligence</h2>
+          <a class="nav-btn" href="/interview.html">Mock Interview</a>
+        </div>
+        <div id="interview-intel"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Project Portfolio</h2>
+          <a class="nav-btn" href="/portfolio.html">Manage</a>
+        </div>
+        <div id="project-intel"></div>
+      </section>
+
+      <section class="panel wide">
+        <div class="panel-head">
+          <h2>Top Matched Opportunities</h2>
+          <a class="nav-btn" href="/opportunities.html">Browse</a>
+        </div>
+        <div id="opportunity-intel" class="opportunity-grid"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Application Pipeline</h2>
+          <a class="nav-btn" href="/applications.html">Applications</a>
+        </div>
+        <div id="pipeline-intel"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Ask Career Copilot</h2>
+        </div>
+        <form id="ask-form" class="ask-form">
+          <textarea id="ask-input" maxlength="600" rows="4" placeholder="Ask about your readiness, resume, interviews or matched opportunities"></textarea>
+          <button class="primary-btn" type="submit">Ask</button>
+        </form>
+        <div id="ask-answer" class="answer-box hidden"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/career-copilot.js"></script>
+</body>
+</html>

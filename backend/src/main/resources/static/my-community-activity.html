@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Community Activity | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/news.css" />
+  <link rel="stylesheet" href="/css/community.css" />
+</head>
+<body>
+  <nav class="arena-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class="nav-btn" href="/interview.html">Mock Interviews</a>
+      <a class="nav-btn" href="/placement.html">Placements</a>
+      <a class="nav-btn" href="/opportunities.html">Opportunities</a>
+      <a class="nav-btn" href="/news.html">News</a>
+      <a class="nav-btn" href="/community.html">Community</a>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="arena-container">
+    <a class="back-link" href="/community.html" style="color: #60a5fa; text-decoration: none; font-size: 0.9rem;">&larr; Back to Community Feed</a>
+    
+    <div class="page-head" style="margin-top: 12px; margin-bottom: 24px;">
+      <h1>My Community Activity</h1>
+      <p class="muted">Summary of your published posts, questions, answers, and bookmarked discussions.</p>
+    </div>
+
+    <div class="metric-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px;">
+      <div class="post-card" style="margin: 0; text-align: center;">
+        <span class="muted" style="font-size: 0.85rem;">My Posts</span>
+        <h2 id="stat-posts" style="margin: 6px 0 0 0; color: #60a5fa;">0</h2>
+      </div>
+      <div class="post-card" style="margin: 0; text-align: center;">
+        <span class="muted" style="font-size: 0.85rem;">My Answers</span>
+        <h2 id="stat-answers" style="margin: 6px 0 0 0; color: #4ade80;">0</h2>
+      </div>
+      <div class="post-card" style="margin: 0; text-align: center;">
+        <span class="muted" style="font-size: 0.85rem;">Comments</span>
+        <h2 id="stat-comments" style="margin: 6px 0 0 0; color: #facc15;">0</h2>
+      </div>
+      <div class="post-card" style="margin: 0; text-align: center;">
+        <span class="muted" style="font-size: 0.85rem;">Saved Bookmarks</span>
+        <h2 id="stat-saved" style="margin: 6px 0 0 0; color: #c084fc;">0</h2>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 24px;">
+      <section>
+        <h2>Recent Published Posts</h2>
+        <div id="my-posts-list" style="display: flex; flex-direction: column; gap: 12px;">
+          <div class="state-box"><div class="spinner"></div><p>Loading your activity...</p></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Recent Answers</h2>
+        <div id="my-answers-list" style="display: flex; flex-direction: column; gap: 12px;"></div>
+      </section>
+
+      <section>
+        <h2>Saved Bookmarks</h2>
+        <div id="my-saved-list" style="display: flex; flex-direction: column; gap: 12px;"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/my-community-activity.js"></script>
+</body>
+</html>

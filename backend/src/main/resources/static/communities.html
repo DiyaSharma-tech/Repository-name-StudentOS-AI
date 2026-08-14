@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Explore Communities | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/news.css" />
+  <link rel="stylesheet" href="/css/community.css" />
+</head>
+<body>
+  <nav class="arena-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class="nav-btn" href="/interview.html">Mock Interviews</a>
+      <a class="nav-btn" href="/placement.html">Placements</a>
+      <a class="nav-btn" href="/opportunities.html">Opportunities</a>
+      <a class="nav-btn" href="/news.html">News</a>
+      <a class="nav-btn" href="/community.html">Community</a>
+      <span class="nav-current">Communities</span>
+      <a class="nav-btn" href="/ai-mentor.html">AI Mentor</a>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="arena-container">
+    <div class="page-head" style="margin-bottom: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+        <div>
+          <a class="back-link" href="/community.html" style="color: #60a5fa; text-decoration: none; font-size: 0.9rem;">&larr; Back to Community Feed</a>
+          <h1 style="margin-top: 8px;">Explore Communities</h1>
+          <p class="muted">Join study groups, tech domains, placement circles, and project teams.</p>
+        </div>
+        <button id="open-create-community-modal" class="nav-btn primary-btn">+ Create Community</button>
+      </div>
+
+      <div class="search-wrap" style="margin-top: 16px; display: flex; gap: 10px; max-width: 600px;">
+        <input type="text" id="community-search" placeholder="Search communities by name or domain..." style="flex: 1; padding: 10px 14px; border-radius: 8px; background: var(--surface, #1e293b); color: var(--text, #f8fafc); border: 1px solid var(--border, #334155);" />
+        <button id="search-btn" class="nav-btn primary-btn">Search</button>
+      </div>
+    </div>
+
+    <!-- Category bar -->
+    <div class="category-bar" id="category-bar">
+      <button class="category-chip active" data-category="ALL">All Categories</button>
+      <button class="category-chip" data-category="TECHNOLOGY">Technology</button>
+      <button class="category-chip" data-category="CODING">Coding & DSA</button>
+      <button class="category-chip" data-category="AI">AI & ML</button>
+      <button class="category-chip" data-category="CAREER">Career</button>
+      <button class="category-chip" data-category="PLACEMENT">Placement Drives</button>
+      <button class="category-chip" data-category="DATA_SCIENCE">Data Science</button>
+      <button class="category-chip" data-category="ENTREPRENEURSHIP">Startups</button>
+    </div>
+
+    <div id="communities-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px;">
+      <div class="state-box"><div class="spinner"></div><p>Loading communities...</p></div>
+    </div>
+    <div id="pagination-controls" style="display: flex; justify-content: center; gap: 10px; margin-top: 24px;"></div>
+  </main>
+
+  <!-- Create Community Dialog Modal -->
+  <dialog id="create-modal" style="background: var(--surface, #1e293b); border: 1px solid var(--border, #334155); color: var(--text, #f8fafc); border-radius: 16px; max-width: 500px; width: 90%; padding: 24px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+      <h3 style="margin: 0;">Create New Community</h3>
+      <button id="close-modal-btn" class="nav-btn" style="padding: 2px 8px;">&times;</button>
+    </div>
+    <form id="create-community-form" style="display: flex; flex-direction: column; gap: 12px;">
+      <label style="display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem;">
+        Name
+        <input name="name" required maxlength="120" style="padding: 8px 12px; border-radius: 6px; background: rgba(15,23,42,0.6); color: #fff; border: 1px solid #334155;" />
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem;">
+        Category
+        <select name="category" style="padding: 8px 12px; border-radius: 6px; background: rgba(15,23,42,0.6); color: #fff; border: 1px solid #334155;">
+          <option>TECHNOLOGY</option>
+          <option>CODING</option>
+          <option>AI</option>
+          <option>CAREER</option>
+          <option>PLACEMENT</option>
+          <option>DATA_SCIENCE</option>
+          <option>ENTREPRENEURSHIP</option>
+          <option>GENERAL</option>
+        </select>
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem;">
+        Description
+        <textarea name="description" rows="3" style="padding: 8px 12px; border-radius: 6px; background: rgba(15,23,42,0.6); color: #fff; border: 1px solid #334155;"></textarea>
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem;">
+        Rules (Optional)
+        <textarea name="rules" rows="2" placeholder="e.g., Be respectful, share code constructively" style="padding: 8px 12px; border-radius: 6px; background: rgba(15,23,42,0.6); color: #fff; border: 1px solid #334155;"></textarea>
+      </label>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px;">
+        <button type="button" id="cancel-modal-btn" class="nav-btn">Cancel</button>
+        <button type="submit" class="nav-btn primary-btn">Create</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/communities.js"></script>
+</body>
+</html>

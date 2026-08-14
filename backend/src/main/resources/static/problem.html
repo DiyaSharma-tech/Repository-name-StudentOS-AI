@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coding Workspace | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/coding.css" />
+  <link rel="stylesheet" href="/css/problem.css" />
+</head>
+<body class="workspace-body">
+  <!-- Top Navigation Bar -->
+  <nav class="arena-nav workspace-nav">
+    <div class="workspace-nav-left">
+      <div class="brand-group">
+        <span class="brand">StudentOS-AI</span>
+        <span class="badge" style="background: rgba(56, 189, 248, 0.15); color: var(--accent); font-size: 11px;">Coding</span>
+      </div>
+      <span class="nav-divider">/</span>
+      <a class="nav-btn" href="/coding.html" id="back-btn">← Problems</a>
+      <span class="workspace-title-nav" id="workspace-nav-title">Loading Problem...</span>
+    </div>
+
+    <div class="workspace-nav-center">
+      <button class="nav-btn nav-arrow-btn" id="prev-prob-btn" title="Previous Problem">⏮ Prev</button>
+      <span class="prob-num-indicator" id="prob-num-indicator">#1</span>
+      <button class="nav-btn nav-arrow-btn" id="next-prob-btn" title="Next Problem">Next ⏭</button>
+    </div>
+
+    <div class="nav-actions">
+      <button class="nav-btn" id="draft-save-btn" title="Save draft to local storage">💾 Save Draft</button>
+      <button class="nav-btn" id="settings-toggle-btn" title="Editor settings">⚙️ Settings</button>
+      <button class="nav-btn" id="fullscreen-toggle-btn" title="Toggle fullscreen workspace">⛶ Fullscreen</button>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <!-- Editor Settings Modal / Dropdown -->
+  <div id="settings-modal" class="settings-dropdown hidden">
+    <div class="settings-head">
+      <h5>Editor Settings</h5>
+      <button class="close-icon-btn" id="close-settings-btn">&times;</button>
+    </div>
+    <div class="settings-body">
+      <div class="settings-row">
+        <label>Font Size:</label>
+        <div class="btn-group-sm">
+          <button class="nav-btn-sm" id="font-dec-btn">A-</button>
+          <span id="font-size-label" style="font-size: 12px; min-width: 36px; text-align: center;">14px</span>
+          <button class="nav-btn-sm" id="font-inc-btn">A+</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <label>Word Wrap:</label>
+        <input type="checkbox" id="word-wrap-toggle" checked />
+      </div>
+      <div class="settings-row">
+        <label>Auto-Save Drafts:</label>
+        <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: var(--green); font-size: 11px;">Active</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main 2-Column Split Workspace -->
+  <main class="arena-container problem-layout" id="workspace-container">
+    <!-- Left Column: Problem Statement, AI Tutor, Submissions -->
+    <div class="problem-left" id="panel-left">
+      <div class="card workspace-panel-left">
+        <!-- Problem Title & Status Bar -->
+        <div class="problem-head">
+          <div class="problem-title-row">
+            <h2 id="problem-title">Loading problem...</h2>
+            <span class="solved-mark hidden" id="solved-flag">✔ Solved</span>
+          </div>
+          <div class="problem-badges">
+            <span class="badge easy hidden" id="difficulty-badge">EASY</span>
+            <span class="badge topic-badge" id="topic-badge">ARRAYS</span>
+            <span class="xp-chip" id="xp-reward">+10 XP</span>
+          </div>
+        </div>
+
+        <!-- Left Tabs -->
+        <div class="panel-tabs">
+          <button class="panel-tab-btn active" id="tab-desc">📝 Description</button>
+          <button class="panel-tab-btn" id="tab-ai-coach">💡 Ask AI Tutor</button>
+          <button class="panel-tab-btn" id="tab-submissions">📊 Submissions</button>
+        </div>
+
+        <!-- Tab 1: Description -->
+        <div id="panel-view-desc" class="panel-content">
+          <p class="muted small" id="problem-meta"></p>
+          
+          <div class="section-block">
+            <h4 class="section-title">Problem Statement</h4>
+            <div id="problem-description" class="statement-box"></div>
+          </div>
+
+          <div class="section-block" id="examples-container">
+            <h4 class="section-title">Examples & Testcases</h4>
+            <div id="examples-list"></div>
+          </div>
+
+          <div class="section-block">
+            <h4 class="section-title">Constraints & Rules</h4>
+            <ul class="rules-list">
+              <li>Read from <code>standard input (stdin)</code> and print the computed answer to <code>standard output (stdout)</code>.</li>
+              <li>Click <strong>Run Code</strong> (<code>Ctrl+Enter</code>) to evaluate against sample test cases or custom test input.</li>
+              <li>Click <strong>Submit</strong> (<code>Ctrl+Shift+Enter</code>) to judge against the full suite and earn XP.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Tab 2: AI Tutor -->
+        <div id="panel-view-ai-coach" class="panel-content hidden">
+          <div class="ai-coach-banner">
+            <div class="ai-coach-icon">🤖</div>
+            <div>
+              <h4 style="color: var(--accent);">StudentOS AI Coding Coach</h4>
+              <p class="muted small">Interactive algorithmic tutoring connected directly to the StudentOS AI engine.</p>
+            </div>
+          </div>
+
+          <div class="ai-prompt-buttons">
+            <button class="ai-action-btn" id="ai-btn-hint-1">💡 Hint 1: Invariant & Intuition</button>
+            <button class="ai-action-btn" id="ai-btn-hint-2">💡 Hint 2: Data Structure & Approach</button>
+            <button class="ai-action-btn" id="ai-btn-concept">🧠 Explain Concept & Optimal Big-O</button>
+            <button class="ai-action-btn" id="ai-btn-explain">🔍 Explain My Code</button>
+            <button class="ai-action-btn" id="ai-btn-debug">🐞 Debug: Why is My Code Failing?</button>
+          </div>
+
+          <div id="ai-response-box" class="ai-response-card hidden">
+            <div class="ai-response-header">
+              <span id="ai-response-type-badge" class="badge" style="background: rgba(56, 189, 248, 0.2); color: var(--accent);">AI Hint</span>
+              <button class="copy-small-btn" id="ai-copy-btn">Copy</button>
+            </div>
+            <div id="ai-response-content" class="ai-markdown-content"></div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Submissions -->
+        <div id="panel-view-submissions" class="panel-content hidden">
+          <div class="card-header-flex" style="margin-bottom: 12px;">
+            <h4>Your Submission History</h4>
+            <button class="nav-btn" id="refresh-history-btn" style="font-size: 11px; padding: 4px 8px;">Refresh</button>
+          </div>
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Status</th>
+                <th>Passed</th>
+                <th>Runtime</th>
+                <th>Score</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Code Editor & Execution Console -->
+    <div class="problem-right" id="panel-right">
+      <div class="card editor-card">
+        <div class="editor-head">
+          <div class="editor-lang-group">
+            <label for="language-select" class="muted small">Language:</label>
+            <select id="language-select" class="lang-select">
+              <option value="1">Java (OpenJDK 21)</option>
+            </select>
+          </div>
+          <div class="editor-actions">
+            <button class="editor-btn-secondary" id="reset-code-btn" title="Reset starter code">↺ Reset Code</button>
+            <button class="editor-btn-secondary" id="copy-code-btn" title="Copy code">📋 Copy</button>
+            <button class="nav-btn run-action-btn" id="run-btn" title="Run sample or custom test (Ctrl+Enter)">▶ Run Code</button>
+            <button class="nav-btn primary-btn submit-action-btn" id="submit-btn" title="Submit solution to Judge (Ctrl+Shift+Enter)">🚀 Submit</button>
+          </div>
+        </div>
+
+        <!-- Code Editor with line gutter -->
+        <div class="editor-wrapper" id="editor-container">
+          <div class="line-gutter" id="line-gutter">1</div>
+          <textarea id="code-editor" spellcheck="false" placeholder="// Write your Java solution here..."></textarea>
+        </div>
+
+        <div class="editor-footer">
+          <span class="muted small" id="draft-status-msg">Draft saved locally</span>
+          <span class="muted small">Shortcuts: <code>Ctrl+Enter</code> Run | <code>Ctrl+Shift+Enter</code> Submit</span>
+        </div>
+      </div>
+
+      <!-- Test Cases & Results Console -->
+      <div class="card testcase-console-card" id="console-card">
+        <div class="console-tabs">
+          <button class="console-tab-btn active" id="tab-sample-tests">🧪 Test Cases</button>
+          <button class="console-tab-btn" id="tab-custom-input">✏️ Custom Testcase</button>
+          <button class="console-tab-btn" id="tab-results">📊 Execution Output</button>
+        </div>
+
+        <!-- Sample Tests Panel with Case Tabs -->
+        <div id="console-view-samples" class="console-content">
+          <div class="testcase-pill-bar" id="testcase-pills">
+            <button class="case-pill-btn active" data-case="0">Case 1</button>
+            <button class="case-pill-btn" data-case="1">Case 2</button>
+            <button class="case-pill-btn" data-case="2">Case 3</button>
+          </div>
+          <div id="selected-case-view" class="selected-case-box">
+            <div class="case-col">
+              <label>Input (stdin):</label>
+              <pre id="case-view-input" class="sample-box"></pre>
+            </div>
+            <div class="case-col">
+              <label>Expected Output:</label>
+              <pre id="case-view-expected" class="sample-box"></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Custom Input Panel -->
+        <div id="console-view-custom" class="console-content hidden">
+          <p class="muted small">Enter custom stdin to test edge cases:</p>
+          <textarea id="custom-test-input" class="custom-input-box" placeholder="Enter custom test input here..."></textarea>
+          <div style="margin-top: 8px;">
+            <button class="nav-btn primary-btn" id="run-custom-btn">Run Custom Input</button>
+          </div>
+        </div>
+
+        <!-- Execution Results Panel -->
+        <div id="console-view-results" class="console-content hidden">
+          <div id="result-status-banner" class="result-banner">
+            <h3 id="result-title">Ready to run.</h3>
+            <div id="result-stats" class="result-stats-row"></div>
+          </div>
+          <div id="result-cases" class="result-cases-list"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Toast Notifications -->
+  <div class="toast hidden" id="toast">
+    <h4 id="toast-title"></h4>
+    <p id="toast-message"></p>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/problem.js"></script>
+</body>
+</html>

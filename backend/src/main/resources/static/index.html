@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/auth.css" />
+</head>
+<body>
+  <main class="auth-page">
+    <div class="auth-card">
+      <h1 class="auth-title">StudentOS-AI Dashboard</h1>
+      <p class="auth-subtitle">Welcome, <strong id="user-name">...</strong></p>
+
+      <p class="form-message success" id="user-info" role="status" aria-live="polite"></p>
+
+      <a href="/dashboard.html" style="text-decoration: none">
+        <button type="button" class="submit-btn">Open My Personalized Dashboard</button>
+      </a>
+
+      <a href="/profile.html" style="text-decoration: none">
+        <button type="button" class="secondary-btn" style="margin-top: 0.5rem">View My AI Identity (Profile)</button>
+      </a>
+
+      <a href="/classroom.html" style="text-decoration: none">
+        <button type="button" class="secondary-btn" style="margin-top: 0.5rem">Open My Classroom</button>
+      </a>
+
+      <button type="button" class="secondary-btn" id="logout-btn">Logout</button>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/index.js"></script>
+</body>
+</html>

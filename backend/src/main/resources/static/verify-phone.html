@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verify Phone | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/auth.css" />
+</head>
+<body>
+  <main class="auth-page">
+    <div class="auth-card">
+      <h1 class="auth-title">Verify your phone number</h1>
+      <p class="auth-subtitle">We sent a 6-digit OTP to <span id="identifier"></span></p>
+
+      <div class="otp-input-group" id="otp-group">
+        <input type="text" inputmode="numeric" maxlength="1" class="otp-input" />
+        <input type="text" inputmode="numeric" maxlength="1" class="otp-input" />
+        <input type="text" inputmode="numeric" maxlength="1" class="otp-input" />
+        <input type="text" inputmode="numeric" maxlength="1" class="otp-input" />
+        <input type="text" inputmode="numeric" maxlength="1" class="otp-input" />
+        <input type="text" inputmode="numeric" maxlength="1" class="otp-input" />
+      </div>
+      <p class="error-text visible" id="otp-error" style="text-align: center"></p>
+
+      <button type="button" class="submit-btn" id="verify-btn" style="margin-top: 16px">Verify</button>
+      <button type="button" class="secondary-btn" id="resend-btn">Resend OTP</button>
+      <p class="countdown-text" id="countdown"></p>
+
+      <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/otp.js"></script>
+  <script>initOtpPage("phone");</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin News & Editorial Bureau | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar" id="sidebar">
+      <div class="brand">StudentOS Admin</div>
+      <nav class="admin-nav" id="admin-nav">
+        <a class="nav-item" href="/admin.html">Dashboard</a>
+        <a class="nav-item active" href="/admin-news.html">News & Editorial</a>
+        <a class="nav-item" href="/placement-admin.html">Placement</a>
+      </nav>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-header">
+        <button id="menu-button" class="icon-button" aria-label="Toggle menu">☰</button>
+        <div class="header-title">News & Editorial Bureau</div>
+        <div class="header-user">
+          <span id="admin-name">Admin</span>
+          <span class="badge" id="admin-role">ADMIN</span>
+          <button id="logout-button" class="button">Logout</button>
+        </div>
+      </header>
+
+      <main class="admin-content" id="content">
+        <div class="section-header">
+          <h2>News Articles</h2>
+          <button class="button primary" id="open-create-news-btn">Create News Article</button>
+        </div>
+
+        <div class="metric-grid" id="news-metrics" style="margin-bottom: 20px;">
+          <div class="metric blue"><span>Total Articles</span><strong id="stat-total">0</strong></div>
+          <div class="metric green"><span>Active</span><strong id="stat-active">0</strong></div>
+          <div class="metric amber"><span>Total Reads</span><strong id="stat-reads">0</strong></div>
+          <div class="metric red"><span>Total Saves</span><strong id="stat-saves">0</strong></div>
+        </div>
+
+        <div class="table-wrap" id="articles-table-wrap">
+          <div class="state-box"><div class="spinner"></div><p>Loading news articles...</p></div>
+        </div>
+
+        <div class="section-header" style="margin-top: 32px;">
+          <h2>News Ingestion Sources</h2>
+        </div>
+        <div class="table-wrap" id="sources-table-wrap">
+          <div class="state-box"><div class="spinner"></div><p>Loading news sources...</p></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="create-news-dialog" class="card" style="max-width: 600px; margin: auto; padding: 24px; border-radius: 16px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+      <h3 style="margin: 0;">Create Editorial News Article</h3>
+      <button id="close-create-dialog" class="button" style="padding: 2px 8px;">&times;</button>
+    </div>
+    <form id="create-news-form" class="form-grid">
+      <label class="wide">Title<input name="title" required maxlength="300" /></label>
+      <label>Category
+        <select name="category">
+          <option>TECHNOLOGY</option>
+          <option>AI_ML</option>
+          <option>SOFTWARE_DEVELOPMENT</option>
+          <option>CAREER</option>
+          <option>PLACEMENT</option>
+          <option>INTERNSHIP</option>
+          <option>CYBERSECURITY</option>
+          <option>CLOUD_DEVOPS</option>
+          <option>STARTUPS</option>
+          <option>DATA</option>
+        </select>
+      </label>
+      <label>Source Name<input name="sourceName" value="StudentOS Editorial" /></label>
+      <label class="wide">Article URL<input type="url" name="url" placeholder="https://" required /></label>
+      <label class="wide">Image URL<input type="url" name="imageUrl" placeholder="https://" /></label>
+      <label class="wide">Summary / Description<textarea name="description" rows="3" required></textarea></label>
+      <label class="wide">Full Content (Optional)<textarea name="content" rows="4"></textarea></label>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px;">
+        <button type="button" id="cancel-create-btn" class="button">Cancel</button>
+        <button type="submit" class="button primary">Publish Article</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="notice" class="notice"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/admin-news.js"></script>
+</body>
+</html>

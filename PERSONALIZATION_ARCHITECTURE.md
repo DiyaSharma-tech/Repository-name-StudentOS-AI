@@ -1,0 +1,177 @@
+# StudentOS-AI Personalization Architecture
+
+## 1. Data Sources
+
+User Story 31 is implemented as a Spring Boot service layer on the existing StudentOS-AI architecture. No new database tables were added.
+
+The personalization engine derives from existing sources:
+
+- `StudentAIContext` via `mentorStudentContextService`
+- Profile and AI identity fields
+- Classroom progress
+- Coding solved/attempted counts and topic progress
+- Roadmap progress and next milestone
+- Resume score, ATS score, missing skills and matched keywords
+- Mock interview analytics
+- Placement readiness dimensions
+- Opportunity application statuses
+- Opportunity recommendation service
+- Achievements and recent activity through the existing context builder
+
+The engine does not create a duplicate student profile or duplicate source of truth.
+
+## 2. Personalization Logic
+
+`PersonalizationService` builds a deterministic, rule-based snapshot:
+
+- `currentFocus`
+- `nextBestAction`
+- `weakAreas`
+- `strongAreas`
+- `recommendedLearning`
+- `recommendedCoding`
+- `recommendedOpportunities`
+- `resumeActions`
+- `interviewActions`
+- `placementActions`
+- `mentorContext`
+
+Priority is deterministic:
+
+1. Incomplete AI Identity
+2. Resume gaps
+3. Interview-stage applications
+4. Coding/DSA gaps
+5. Classroom progress gaps
+6. Placement readiness gaps
+7. Matched opportunities
+
+Rules use actual available scores and states. Empty states avoid arbitrary percentages.
+
+## 3. Recommendation Logic
+
+Examples implemented:
+
+- No or incomplete profile -> complete AI Identity.
+- No resume -> upload/build resume.
+- ATS below 75 -> improve resume ATS keywords and project evidence.
+- Fewer than 5 solved coding problems -> DSA practice.
+- Low classroom progress -> continue the lowest-progress subject.
+- Application with `INTERVIEW` status -> mock interview preparation.
+- Low placement readiness dimensions -> targeted placement actions.
+- High classroom, resume, coding, interview or placement signals -> strong areas.
+
+Opportunity recommendations reuse the existing `OpportunityRecommendationService` and expose concise reasons.
+
+## 4. AI Context
+
+AI Mentor now receives a compact `PERSONALIZATION SUMMARY` in addition to the existing safe `StudentAIContext`.
+
+The summary includes:
+
+- Current focus
+- Next best action
+- Weak areas
+- Strong areas
+- Resume/ATS score
+- Coding solved count
+- Roadmap progress
+- Placement readiness
+
+The prompt still instructs the provider:
+
+- Do not invent student data.
+- Do not invent opportunities.
+- Do not claim actions were performed.
+- Do not expose secrets or system information.
+- Prefer concise, actionable guidance.
+
+No Gemini or OpenAI-compatible provider call is made to calculate dashboard personalization.
+
+## 5. APIs
+
+New authenticated API:
+
+```http
+GET /api/personalization
+```
+
+Response shape:
+
+```json
+{
+  "currentFocus": {},
+  "nextBestAction": {},
+  "weakAreas": [],
+  "strongAreas": [],
+  "recommendedLearning": [],
+  "recommendedCoding": [],
+  "recommendedOpportunities": [],
+  "resumeActions": [],
+  "interviewActions": [],
+  "placementActions": [],
+  "mentorContext": {}
+}
+```
+
+The endpoint resolves the authenticated user from `UserPrincipal`; it does not accept a user id from the client.
+
+## 6. Database Changes
+
+No database changes.
+
+No migrations were added.
+
+Reason: User Story 31 can be implemented as a derived intelligence layer using existing persisted module data.
+
+## 7. Security
+
+- `/api/personalization/**` is protected in `SecurityConfig`.
+- User identity comes from the JWT-authenticated principal.
+- No passwords, tokens, database credentials or AI keys are included in the response.
+- The service reads only the authenticated student's context.
+- Cross-user access is mitigated by not accepting arbitrary `userId` in the API.
+
+## 8. UI Integration
+
+Dashboard now displays:
+
+- Current Focus
+- Why it is recommended
+- Next Best Action
+- Weak Areas
+- Strengths
+
+The dashboard fetches:
+
+```http
+GET /api/personalization
+```
+
+This is intentionally a single compact call and does not trigger any AI provider request.
+
+## 9. Test Results
+
+Focused tests:
+
+- `PersonalizationServiceTest`: 5 tests, 0 failures.
+
+Scenarios covered:
+
+- Backend student with Java/SQL and low DSA -> DSA focus.
+- Strong coding and low resume -> resume improvement focus.
+- Application status `INTERVIEW` -> interview preparation.
+- No resume -> resume upload recommendation.
+- New incomplete account -> onboarding recommendation.
+
+Full suite after final implementation:
+
+- `mvn test "-Dspring.profiles.active=test"`: 154 tests, 0 failures.
+
+## 10. Known Limitations
+
+- Dashboard browser rendering was not manually verified in a running browser during this pass.
+- Placement readiness is consumed when available; if the placement module has not generated readiness yet, the engine uses an empty-state action.
+- Coding topic weakness depends on existing `CodingTopicProgress`; new students may not have topic-level progress yet.
+- Notifications are not proactively generated by the personalization engine in this pass to avoid spam and duplicate notification risk.
+- Roadmap recommendations consume the existing roadmap state indirectly through the same context. The roadmap generation algorithm itself was not rewritten.

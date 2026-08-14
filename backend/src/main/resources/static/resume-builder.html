@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resume Builder | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/resume.css" />
+  <link rel="stylesheet" href="/css/resume-builder.css" />
+</head>
+<body>
+  <nav class="resume-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class='nav-btn' href='/interview.html'>Mock Interviews</a>
+      <a class='nav-btn' href='/ai-mentor.html'>AI Mentor</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/resume.html">My Resumes</a>
+      <span class="nav-current">Resume Builder</span>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="builder-container">
+    <div id="state-loading" class="state-box">
+      <div class="spinner"></div>
+      <p class="state-title">Loading Resume...</p>
+    </div>
+
+    <div id="state-error" class="state-box hidden">
+      <p class="state-title">Unable to load resume.</p>
+      <p class="state-text" id="error-message"></p>
+      <button class="state-btn" id="retry-btn">Try Again</button>
+    </div>
+
+    <div id="builder" class="builder hidden">
+      <div class="builder-head">
+        <h1 id="builder-title">Build Your Resume</h1>
+        <div class="builder-actions">
+          <a class="btn" href="/ai-mentor.html?q=Review%20my%20resume%20and%20tell%20me%20what%20to%20fix">Ask AI Mentor</a>
+          <button class="btn" id="preview-btn">Preview</button>
+          <button class="btn btn-primary" id="save-btn">Save Resume</button>
+          <button class="btn btn-primary" id="save-analyze-btn">Save &amp; Analyze</button>
+        </div>
+      </div>
+      <div id="builder-message" class="upload-message hidden"></div>
+
+      <section class="panel">
+        <h2>Personal Information</h2>
+        <div class="form-grid">
+          <label>Title *<input id="f-title" type="text" maxlength="150" placeholder="e.g. Software Developer Resume" /></label>
+          <label>Full Name<input id="f-name" type="text" maxlength="150" /></label>
+          <label>Email<input id="f-email" type="email" maxlength="150" /></label>
+          <label>Phone<input id="f-phone" type="text" maxlength="30" /></label>
+          <label>Location<input id="f-location" type="text" maxlength="150" /></label>
+        </div>
+        <h2>Professional Summary</h2>
+        <textarea id="f-summary" maxlength="2000" rows="4" placeholder="2-3 sentences about your strengths, experience and what you offer."></textarea>
+        <h2>Career Objective</h2>
+        <textarea id="f-objective" maxlength="2000" rows="3" placeholder="The role you are targeting (pre-filled from your AI identity)."></textarea>
+        <h2>Social Links</h2>
+        <div class="form-grid">
+          <label>GitHub URL<input id="f-github" type="url" maxlength="300" placeholder="https://github.com/you" /></label>
+          <label>LinkedIn URL<input id="f-linkedin" type="url" maxlength="300" placeholder="https://linkedin.com/in/you" /></label>
+          <label>Portfolio URL<input id="f-portfolio" type="url" maxlength="300" placeholder="https://your-site.dev" /></label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Education</h2>
+          <button class="btn" data-add="education">+ Add Education</button>
+        </div>
+        <div id="education-list"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Skills</h2>
+          <button class="btn" data-add="skills">+ Add Skill</button>
+        </div>
+        <div id="skills-list"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Projects</h2>
+          <button class="btn" data-add="projects">+ Add Project</button>
+        </div>
+        <div id="projects-list"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Experience</h2>
+          <button class="btn" data-add="experience">+ Add Experience</button>
+        </div>
+        <div id="experience-list"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Certifications</h2>
+          <button class="btn" data-add="certifications">+ Add Certification</button>
+        </div>
+        <div id="certifications-list"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Achievements</h2>
+          <button class="btn" data-add="achievements">+ Add Achievement</button>
+        </div>
+        <div id="achievements-list"></div>
+      </section>
+
+      <div class="builder-actions bottom">
+        <button class="btn" id="preview-btn-2">Preview</button>
+        <button class="btn btn-primary" id="save-btn-2">Save Resume</button>
+        <button class="btn btn-primary" id="save-analyze-btn-2">Save &amp; Analyze</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Preview modal (print-friendly) -->
+  <div id="preview-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>Resume Preview</h2>
+        <div>
+          <button class="btn" id="print-btn">Print / Save as PDF</button>
+          <button class="btn" id="close-preview-btn">Close</button>
+        </div>
+      </div>
+      <div id="preview-content" class="resume-page"></div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/resume.js"></script>
+  <script src="/js/resume-builder.js"></script>
+</body>
+</html>

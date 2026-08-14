@@ -1,0 +1,83 @@
+/* Opportunity detail page refinements (Part 11) */
+
+.detail-hero {
+  border-left: 4px solid var(--accent);
+}
+
+.detail-title-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.detail-hero h1 {
+  font-size: 22px;
+  margin: 10px 0 6px;
+  line-height: 1.3;
+}
+
+.match-ring {
+  text-align: center;
+  align-self: center;
+  min-width: 130px;
+}
+
+.ring-score {
+  font-size: 38px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.ring-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.big-ring {
+  margin-top: 14px;
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  padding: 18px;
+}
+
+.opp-description {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  margin-bottom: 6px;
+}
+
+.status-note {
+  margin-top: 12px;
+  background: #7f1d1d33;
+  border: 1px solid #7f1d1d;
+  color: #fca5a5;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+
+.match-explainer {
+  margin: 12px 0;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.elig-summary {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.elig-summary.elig-eligible { background: #14532d; color: #86efac; }
+.elig-summary.elig-not_eligible { background: #7f1d1d; color: #fca5a5; }
+.elig-summary.elig-unknown { background: #78350f; color: #fcd34d; }

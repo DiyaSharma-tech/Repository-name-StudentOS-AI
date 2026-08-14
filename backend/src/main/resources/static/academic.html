@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Academic Command Center | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/academic.css" />
+</head>
+<body>
+  <nav class="arena-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/dashboard.html#study-plan">Study Planner</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/career-copilot.html">Career Copilot</a>
+      <span class="nav-current">Academic</span>
+      <a class="nav-btn" href="/ai-mentor.html">AI Mentor</a>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="academic-shell">
+    <section class="academic-head">
+      <div>
+        <p class="kicker">Semester Command Center</p>
+        <h1 id="semester-title">Academic Performance</h1>
+        <p id="semester-subtitle" class="muted">Loading academic records...</p>
+      </div>
+      <button class="primary-btn" id="refresh-btn">Refresh</button>
+    </section>
+
+    <section id="empty-state" class="panel hidden">
+      <p id="empty-message">Set up your current semester.</p>
+    </section>
+
+    <section class="summary-grid" aria-label="Academic summary">
+      <div class="metric"><span>Performance</span><strong id="metric-performance">--</strong><small id="metric-state">Insufficient data</small></div>
+      <div class="metric"><span>GPA</span><strong id="metric-gpa">--</strong><small>Configured grade points only</small></div>
+      <div class="metric"><span>Assignments</span><strong id="metric-assignments">--</strong><small>Pending/overdue</small></div>
+      <div class="metric"><span>Exams</span><strong id="metric-exams">--</strong><small>Upcoming</small></div>
+      <div class="metric"><span>Workload</span><strong id="metric-workload">--</strong><small id="metric-workload-rule">This week</small></div>
+    </section>
+
+    <section class="layout-grid">
+      <div class="main-stack">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Subjects</h2>
+            <button class="nav-btn" data-open="subject-form">Add Subject</button>
+          </div>
+          <div id="subject-list" class="subject-grid"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Academic Risks</h2>
+          </div>
+          <div id="risk-list" class="stack"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Upcoming Deadlines</h2>
+          </div>
+          <div id="deadline-list" class="stack"></div>
+        </section>
+      </div>
+
+      <aside class="side-stack">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Manual Entry</h2>
+          </div>
+          <form id="semester-form" class="form-grid">
+            <input id="semester-name" aria-label="Semester name" placeholder="Semester 5" required />
+            <input id="academic-year" aria-label="Academic year" placeholder="2026-27" required />
+            <input id="semester-start" aria-label="Semester start date" type="date" />
+            <input id="semester-end" aria-label="Semester end date" type="date" />
+            <input id="attendance-threshold" aria-label="Attendance threshold" type="number" min="1" max="100" placeholder="Attendance threshold" />
+            <button class="primary-btn" type="submit">Create Semester</button>
+          </form>
+          <form id="subject-form" class="form-grid hidden">
+            <input id="subject-code" aria-label="Subject code" placeholder="MAT301" required />
+            <input id="subject-name" aria-label="Subject name" placeholder="Engineering Mathematics III" required />
+            <input id="subject-credits" aria-label="Credits" type="number" min="0" max="30" placeholder="Credits" />
+            <input id="subject-grade" aria-label="Grade" placeholder="Grade" />
+            <input id="subject-grade-point" aria-label="Grade point" type="number" min="0" max="10" step="0.01" placeholder="Grade point" />
+            <button class="primary-btn" type="submit">Add Subject</button>
+          </form>
+          <form id="record-form" class="form-grid">
+            <select id="record-subject" aria-label="Record subject"></select>
+            <select id="record-type" aria-label="Record type">
+              <option value="attendance">Attendance</option>
+              <option value="assessment">Assessment</option>
+              <option value="assignment">Assignment</option>
+              <option value="exam">Exam</option>
+              <option value="topic">Topic</option>
+            </select>
+            <div id="record-fields"></div>
+            <button class="primary-btn" type="submit">Save Record</button>
+          </form>
+        </section>
+
+        <section class="panel ai-panel">
+          <div class="panel-head">
+            <h2>AI Academic Copilot</h2>
+          </div>
+          <textarea id="ai-question" aria-label="Ask academic copilot" rows="4" placeholder="How am I doing this semester?"></textarea>
+          <button class="primary-btn" id="ask-ai-btn">Ask</button>
+          <div id="ai-answer" class="answer-box"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Recommended Actions</h2>
+          </div>
+          <div id="recommendation-list" class="stack"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Import Preview</h2>
+          </div>
+          <textarea id="import-json" aria-label="Academic import JSON" rows="5" placeholder='{"semesters":[{"name":"Semester 5","academicYear":"2026-27"}]}'></textarea>
+          <button class="nav-btn" id="preview-import-btn">Preview</button>
+          <div id="import-result" class="answer-box"></div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/academic.js"></script>
+</body>
+</html>

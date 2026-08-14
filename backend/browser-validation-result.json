@@ -1,0 +1,22 @@
+{
+  "ok": false,
+  "steps": [
+    "login",
+    "create workspace project"
+  ],
+  "errors": [
+    "Error: Playwright selector deadline exceeded\nwaiting on click for selector internal:role=button[name=\"Accept Selected\"s]\nLocator diagnostics: {\"kind\":\"no_matches\",\"action\":\"click\",\"locator\":\"internal:role=button[name=\\\"Accept Selected\\\"s]\",\"matchCount\":0,\"matches\":[],\"visibleCount\":0,\"truncated\":false}\nError: Playwright selector deadline exceeded\n    at de (C:\\Users\\MSI PC\\.codex\\plugins\\cache\\openai-bundled\\browser\\26.803.81509\\scripts\\browser-client.mjs:1407:861)\n    at mI (C:\\Users\\MSI PC\\.codex\\plugins\\cache\\openai-bundled\\browser\\26.803.81509\\scripts\\browser-client.mjs:1407:297)\n    at async e.evaluateOnPlaywrightSelectorWithTarget (C:\\Users\\MSI PC\\.codex\\plugins\\cache\\openai-bundled\\browser\\26.803.81509\\scripts\\browser-client.mjs:1073:478)\n    at async e.resolvePointerActionTarget (C:\\Users\\MSI PC\\.codex\\plugins\\cache\\openai-bundled\\browser\\26.803.81509\\scripts\\browser-client.mjs:1086:2701)\n    at async e.performPointerAction (C:\\Users\\MSI PC\\.codex\\plugins\\cache\\openai-bundled\\browser\\26.803.81509\\scripts\\browser-client.mjs:1086:2301)\n    at async e.clickLocator (C:\\Users\\MSI PC\\.codex\\plugins\\cache\\openai-bundled\\browser\\26.803.81509\\scripts\\browser-client.mjs:1086:362)\n    at async C:\\Users\\MSI PC\\.codex\\plugins\\cache\\openai-bundled\\browser\\26.803.81509\\scripts\\browser-client.mjs:1019:10011\n    at async C:\\Users\\MSI PC\\.codex\\plugins\\cache\\openai-bundled\\browser\\26.803.81509\\scripts\\browser-client.mjs:4122:2429\n    at async FP (C:\\Users\\MSI PC\\.codex\\plugins\\cache\\openai-bundled\\browser\\26.803.81509\\scripts\\browser-client.mjs:4122:6993)\n    at async C:\\Users\\MSI PC\\.codex\\plugins\\cache\\openai-bundled\\browser\\26.803.81509\\scripts\\browser-client.mjs:4122:7255"
+  ],
+  "desktop": {
+    "focusableWithoutName": 0,
+    "hasProject": true,
+    "overlapRisk": false,
+    "workspaceVisible": true
+  },
+  "aiPanel": {
+    "checkboxCount": 0,
+    "hasAccept": false,
+    "hasReject": false,
+    "hasSuggestedTasks": false
+  }
+}

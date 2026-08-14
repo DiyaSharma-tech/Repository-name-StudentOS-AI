@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Post Discussion | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/news.css" />
+  <link rel="stylesheet" href="/css/community.css" />
+</head>
+<body>
+  <nav class="arena-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class="nav-btn" href="/interview.html">Mock Interviews</a>
+      <a class="nav-btn" href="/placement.html">Placements</a>
+      <a class="nav-btn" href="/opportunities.html">Opportunities</a>
+      <a class="nav-btn" href="/news.html">News</a>
+      <a class="nav-btn" href="/community.html">Community</a>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="arena-container" style="max-width: 860px;">
+    <a class="back-link" href="/community.html" style="color: #60a5fa; text-decoration: none; font-size: 0.9rem;">&larr; Back to Community Discussions</a>
+
+    <div id="post-root" style="margin-top: 14px;">
+      <div class="state-box"><div class="spinner"></div><p>Loading discussion thread...</p></div>
+    </div>
+
+    <!-- Question Answers Section (Conditional) -->
+    <section id="answers-section" class="post-card" style="display: none; margin-top: 20px;">
+      <h2 style="margin: 0; font-size: 1.2rem; color: #facc15;">Answers</h2>
+      <div id="answers-list" style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px;"></div>
+
+      <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.08);">
+        <h4 style="margin: 0 0 8px 0; font-size: 0.95rem;">Your Answer</h4>
+        <textarea id="new-answer-content" rows="3" placeholder="Provide a detailed, helpful answer with explanation or code..." style="width: 100%; padding: 10px 14px; border-radius: 8px; background: rgba(15,23,42,0.6); color: #fff; border: 1px solid #334155;"></textarea>
+        <div style="display: flex; justify-content: flex-end; margin-top: 8px;">
+          <button id="submit-answer-btn" class="nav-btn primary-btn">Post Answer</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comments Section -->
+    <section class="post-card" style="margin-top: 20px;">
+      <h2 style="margin: 0; font-size: 1.2rem;">Discussion Comments</h2>
+      <div style="display: flex; gap: 8px; margin-top: 14px;">
+        <input type="text" id="new-comment-content" placeholder="Write a comment..." style="flex: 1; padding: 10px 14px; border-radius: 8px; background: rgba(15,23,42,0.6); color: #fff; border: 1px solid #334155;" />
+        <button id="submit-comment-btn" class="nav-btn primary-btn">Comment</button>
+      </div>
+      <div id="comments-list" style="display: flex; flex-direction: column; gap: 12px; margin-top: 16px;"></div>
+    </section>
+  </main>
+
+  <!-- Report Dialog -->
+  <dialog id="report-dialog" style="background: var(--surface, #1e293b); border: 1px solid var(--border, #334155); color: var(--text, #f8fafc); border-radius: 16px; max-width: 440px; width: 90%; padding: 24px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <h3 style="margin: 0;">Report Content</h3>
+      <button id="close-report-btn" class="nav-btn" style="padding: 2px 8px;">&times;</button>
+    </div>
+    <form id="report-form" style="display: flex; flex-direction: column; gap: 10px;">
+      <label style="font-size: 0.88rem;">
+        Reason
+        <select name="reason" style="width: 100%; padding: 8px 10px; border-radius: 6px; background: rgba(15,23,42,0.6); color: #fff; border: 1px solid #334155; margin-top: 4px;">
+          <option value="SPAM">Spam or Advertisements</option>
+          <option value="HARASSMENT">Harassment or Abuse</option>
+          <option value="INAPPROPRIATE">Inappropriate Content</option>
+          <option value="MISINFORMATION">Misinformation</option>
+          <option value="OTHER">Other Issue</option>
+        </select>
+      </label>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px;">
+        <button type="button" id="cancel-report-btn" class="nav-btn">Cancel</button>
+        <button type="submit" class="nav-btn danger-btn">Submit Report</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/post.js"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Community Details | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/news.css" />
+  <link rel="stylesheet" href="/css/community.css" />
+</head>
+<body>
+  <nav class="arena-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class="nav-btn" href="/interview.html">Mock Interviews</a>
+      <a class="nav-btn" href="/placement.html">Placements</a>
+      <a class="nav-btn" href="/opportunities.html">Opportunities</a>
+      <a class="nav-btn" href="/news.html">News</a>
+      <a class="nav-btn" href="/community.html">Community</a>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="arena-container">
+    <a class="back-link" href="/communities.html" style="color: #60a5fa; text-decoration: none; font-size: 0.9rem;">&larr; Back to All Communities</a>
+    
+    <div id="community-header-root" style="margin-top: 12px; margin-bottom: 24px;">
+      <div class="state-box"><div class="spinner"></div><p>Loading community...</p></div>
+    </div>
+
+    <!-- Create Post in this Community -->
+    <div class="post-card" style="border-color: rgba(59, 130, 246, 0.3); margin-bottom: 24px;">
+      <h3 style="margin: 0; font-size: 1.05rem; color: #93c5fd;">Post in this Community</h3>
+      <input type="text" id="community-post-title" placeholder="Title (e.g. Recommended resources for system design)" style="padding: 10px 14px; border-radius: 8px; background: rgba(15, 23, 42, 0.6); color: var(--text, #f8fafc); border: 1px solid var(--border, #334155);" />
+      <textarea id="community-post-content" rows="3" placeholder="Write your discussion topic or question..." style="padding: 10px 14px; border-radius: 8px; background: rgba(15, 23, 42, 0.6); color: var(--text, #f8fafc); border: 1px solid var(--border, #334155);"></textarea>
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <select id="community-post-type" style="padding: 6px 10px; border-radius: 6px; background: var(--surface, #1e293b); color: var(--text, #f8fafc); border: 1px solid var(--border, #334155); font-size: 0.85rem;">
+          <option value="DISCUSSION">Discussion</option>
+          <option value="QUESTION">Question</option>
+          <option value="PROJECT">Project Showcase</option>
+          <option value="ACHIEVEMENT">Achievement</option>
+        </select>
+        <button id="submit-community-post-btn" class="nav-btn primary-btn" style="padding: 6px 18px;">Publish</button>
+      </div>
+    </div>
+
+    <h2>Community Posts</h2>
+    <div id="community-posts-list">
+      <div class="state-box"><div class="spinner"></div><p>Loading posts...</p></div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/community-details.js"></script>
+</body>
+</html>

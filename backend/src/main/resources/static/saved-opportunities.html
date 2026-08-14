@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Saved Opportunities | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/opportunities.css" />
+</head>
+<body>
+  <nav class="arena-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class="nav-btn" href="/interview.html">Mock Interviews</a>
+      <a class='nav-btn' href='/placement.html'>Placements</a>
+      <a class="nav-btn" href="/opportunities.html">Opportunities</a>
+      <span class="nav-current">Saved</span>
+      <a class="nav-btn" href="/applications.html">Applications</a>
+      <a class="nav-btn" href="/news.html">News</a>
+      <a class="nav-btn" href="/ai-mentor.html">AI Mentor</a>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="arena-container">
+    <div class="page-head">
+      <h1>Saved Opportunities</h1>
+      <p class="muted">Your watchlist — we send deadline reminders before each one closes.</p>
+    </div>
+
+    <div id="saved-list">
+      <div class="state-box"><div class="spinner"></div><p>Loading saved opportunities...</p></div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/saved-opportunities.js"></script>
+</body>
+</html>

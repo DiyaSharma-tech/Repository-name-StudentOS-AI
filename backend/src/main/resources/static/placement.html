@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Placements | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/placement.css" />
+</head>
+<body>
+  <nav class="arena-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class="nav-btn" href="/interview.html">Mock Interviews</a>
+      <a class="nav-btn" href="/ai-mentor.html">AI Mentor</a>
+      <span class="nav-current">Placements</span>
+      <a class="nav-btn hidden" id="admin-link" href="/placement-admin.html">Placement Admin</a>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="arena-container">
+    <div class="recommendation card" id="recommendation-card">
+      <div class="state-box"><div class="spinner"></div><p>Loading recommendation...</p></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-command">Command Center</button>
+      <button class="tab-btn" id="tab-drives">Drives</button>
+      <button class="tab-btn" id="tab-applications">My Applications</button>
+      <button class="tab-btn" id="tab-companies">Companies & Targets</button>
+      <button class="tab-btn" id="tab-notifications">Notifications</button>
+    </div>
+
+    <section id="view-command">
+      <div id="command-center">
+        <div class="state-box"><div class="spinner"></div><p>Loading interview command center...</p></div>
+      </div>
+    </section>
+
+    <!-- Drives tab -->
+    <section id="view-drives" class="hidden">
+      <div class="card filter-bar">
+        <input type="search" id="search-company" placeholder="Company name..." />
+        <input type="search" id="search-role" placeholder="Role..." />
+        <input type="search" id="search-location" placeholder="Location..." />
+        <select id="status-select">
+          <option value="">All statuses</option>
+          <option value="UPCOMING">Upcoming</option>
+          <option value="OPEN">Open</option>
+        </select>
+        <label class="check-label">
+          <input type="checkbox" id="eligible-only" /> Eligible only
+        </label>
+        <button class="nav-btn" id="apply-filter-btn">Apply</button>
+      </div>
+
+      <div id="drives-list">
+        <div class="state-box"><div class="spinner"></div><p>Loading drives...</p></div>
+      </div>
+
+      <div class="pagination hidden" id="pagination">
+        <button id="prev-page">Prev</button>
+        <span id="page-info"></span>
+        <button id="next-page">Next</button>
+      </div>
+    </section>
+
+    <!-- Applications tab -->
+    <section id="view-applications" class="hidden">
+      <div id="applications-list">
+        <div class="state-box"><div class="spinner"></div><p>Loading applications...</p></div>
+      </div>
+      <div id="application-detail" class="hidden"></div>
+    </section>
+
+    <!-- Companies & targets tab -->
+    <section id="view-companies" class="hidden">
+      <div class="card filter-bar">
+        <input type="search" id="company-search" placeholder="Search companies..." />
+        <input type="search" id="company-industry" placeholder="Industry..." />
+        <button class="nav-btn" id="company-filter-btn">Search</button>
+      </div>
+      <div id="companies-list">
+        <div class="state-box"><div class="spinner"></div><p>Loading companies...</p></div>
+      </div>
+      <div class="card">
+        <h3>My target companies</h3>
+        <p class="muted">Watchlist companies with your current match score.</p>
+        <div id="targets-list"></div>
+      </div>
+    </section>
+
+    <!-- Notifications tab -->
+    <section id="view-notifications" class="hidden">
+      <div class="notif-actions">
+        <button class="nav-btn" id="mark-read-btn">Mark all read</button>
+      </div>
+      <div id="notifications-list">
+        <div class="state-box"><div class="spinner"></div><p>Loading notifications...</p></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast hidden" id="toast">
+    <h4 id="toast-title"></h4>
+    <p id="toast-message"></p>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/placement.js"></script>
+</body>
+</html>

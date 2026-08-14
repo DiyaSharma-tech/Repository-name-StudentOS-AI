@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mock Interviews | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/interview.css" />
+</head>
+<body>
+  <nav class="arena-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class='nav-btn' href='/placement.html'>Placements</a>
+      <a class='nav-btn' href='/opportunities.html'>Opportunities</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/ai-mentor.html">AI Mentor</a>
+      <span class="nav-current">Mock Interviews</span>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="arena-container">
+    <div class="page-head">
+      <h1>Mock Interviews</h1>
+      <p class="muted">Practice with AI-generated questions, get instant structured feedback and build your readiness score.</p>
+    </div>
+
+    <section class="setup-grid">
+      <div class="card setup-form">
+        <h3>Start a new interview</h3>
+        <form id="start-form">
+          <label>Interview type
+            <select id="interview-type" required>
+              <option value="TECHNICAL">Technical</option>
+              <option value="HR">HR</option>
+              <option value="BEHAVIORAL">Behavioral</option>
+              <option value="CODING">Coding (arena problems)</option>
+              <option value="MIXED">Mixed</option>
+            </select>
+          </label>
+          <label>Target role
+            <input id="interview-role" type="text" maxlength="200" placeholder="e.g. Java Backend Developer" required />
+          </label>
+          <label>Company <span class="optional">(optional)</span>
+            <input id="interview-company" type="text" maxlength="200" placeholder="e.g. Google" />
+          </label>
+          <label>Difficulty
+            <select id="interview-difficulty" required>
+              <option value="BEGINNER">Beginner</option>
+              <option value="INTERMEDIATE" selected>Intermediate</option>
+              <option value="ADVANCED">Advanced</option>
+            </select>
+          </label>
+          <label>Number of questions
+            <select id="interview-count" required>
+              <option value="5">5 (short)</option>
+              <option value="10" selected>10 (standard)</option>
+              <option value="15">15 (long)</option>
+              <option value="20">20 (marathon)</option>
+            </select>
+          </label>
+          <button type="submit" class="btn primary" id="start-btn">Start interview</button>
+        </form>
+        <p class="muted small" id="start-error" class="error-text hidden"></p>
+      </div>
+
+      <div class="card">
+        <h3>Your interview analytics</h3>
+        <div id="analytics-box">
+          <div class="state-box"><div class="spinner"></div><p>Loading analytics...</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Past interviews</h3>
+      <div id="history-box">
+        <div class="state-box"><div class="spinner"></div><p>Loading history...</p></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/auth.js"></script>
+  <script src="/js/interview.js"></script>
+</body>
+</html>

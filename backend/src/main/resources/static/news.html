@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>News & Career Intelligence | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/news.css" />
+</head>
+<body>
+  <nav class="arena-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class="nav-btn" href="/interview.html">Mock Interviews</a>
+      <a class="nav-btn" href="/placement.html">Placements</a>
+      <a class="nav-btn" href="/opportunities.html">Opportunities</a>
+      <a class="nav-btn" href="/saved-opportunities.html">Saved</a>
+      <a class="nav-btn" href="/applications.html">Applications</a>
+      <span class="nav-current">News</span>
+      <a class="nav-btn" href="/ai-mentor.html">AI Mentor</a>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="arena-container">
+    <div class="page-head news-hero">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+        <div>
+          <h1>News & Career Intelligence</h1>
+          <p class="muted">Live technology insights, hiring trends, engineering breakthroughs, and placement updates.</p>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <a class="nav-btn" href="/saved-news.html">Saved Articles</a>
+        </div>
+      </div>
+
+      <div class="search-wrap" style="margin-top: 20px; display: flex; gap: 10px; max-width: 600px;">
+        <input type="text" id="news-search-input" placeholder="Search technology, skills, company hiring, topics..." style="flex: 1; padding: 10px 14px; border-radius: 8px; background: var(--surface, #1e293b); color: var(--text, #f8fafc); border: 1px solid var(--border, #334155);" />
+        <button id="search-btn" class="nav-btn primary-btn">Search</button>
+      </div>
+    </div>
+
+    <div class="category-bar" id="category-bar">
+      <button class="category-chip active" data-category="ALL">All Categories</button>
+      <button class="category-chip" data-category="AI_ML">AI & ML</button>
+      <button class="category-chip" data-category="SOFTWARE_DEVELOPMENT">Software Dev</button>
+      <button class="category-chip" data-category="CAREER">Career & Hiring</button>
+      <button class="category-chip" data-category="PLACEMENT">Placement Drives</button>
+      <button class="category-chip" data-category="INTERNSHIP">Internships</button>
+      <button class="category-chip" data-category="CYBERSECURITY">Cybersecurity</button>
+      <button class="category-chip" data-category="CLOUD_DEVOPS">Cloud & DevOps</button>
+      <button class="category-chip" data-category="STARTUPS">Startups</button>
+      <button class="category-chip" data-category="TECHNOLOGY">Technology</button>
+    </div>
+
+    <div class="news-layout">
+      <div class="news-feed-col">
+        <!-- Personalized Section -->
+        <section id="for-you-section">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+            <h2 style="margin: 0; font-size: 1.3rem;">🎯 For You (Career Intelligence)</h2>
+            <span class="muted" style="font-size: 0.85rem;">Personalized to your skills & career goals</span>
+          </div>
+          <div id="for-you-list" style="display: flex; flex-direction: column; gap: 16px;">
+            <div class="state-box"><div class="spinner"></div><p>Curating personalized career news...</p></div>
+          </div>
+        </section>
+
+        <!-- Latest News Feed -->
+        <section id="latest-section" style="margin-top: 16px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+            <h2 style="margin: 0; font-size: 1.3rem;">📰 Latest Tech & Career News</h2>
+            <div style="display: flex; gap: 8px;">
+              <select id="sort-select" style="padding: 4px 8px; border-radius: 6px; background: var(--surface, #1e293b); color: var(--text, #f8fafc); border: 1px solid var(--border, #334155); font-size: 0.85rem;">
+                <option value="latest">Latest</option>
+                <option value="views">Most Viewed</option>
+                <option value="saves">Most Saved</option>
+                <option value="oldest">Oldest</option>
+              </select>
+            </div>
+          </div>
+          <div id="latest-list" style="display: flex; flex-direction: column; gap: 16px;">
+            <div class="state-box"><div class="spinner"></div><p>Loading news feed...</p></div>
+          </div>
+          <div id="pagination-controls" style="display: flex; justify-content: center; gap: 10px; margin-top: 20px;"></div>
+        </section>
+      </div>
+
+      <div class="news-sidebar-col">
+        <!-- Trending Widget -->
+        <div class="trending-card">
+          <h3 style="margin-top: 0; margin-bottom: 14px; font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">
+            🔥 Trending Topics
+          </h3>
+          <div id="trending-list">
+            <div class="state-box"><div class="spinner"></div><p>Loading trending...</p></div>
+          </div>
+        </div>
+
+        <!-- Quick AI Mentor Prompt Widget -->
+        <div class="trending-card" style="background: rgba(59, 130, 246, 0.08); border-color: rgba(59, 130, 246, 0.3);">
+          <h4 style="margin-top: 0; margin-bottom: 8px; font-size: 1rem; color: #93c5fd;">💡 AI Career Assistant</h4>
+          <p style="font-size: 0.85rem; color: #cbd5e1; margin-bottom: 12px;">Wondering how latest industry shifts impact your campus readiness?</p>
+          <a class="nav-btn primary-btn" href="/ai-mentor.html" style="display: inline-block; width: 100%; text-align: center;">Ask AI Mentor</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/news.js"></script>
+</body>
+</html>

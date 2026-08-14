@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Competitions | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/opportunities.css" />
+  <link rel="stylesheet" href="/css/competitions.css" />
+</head>
+<body>
+  <nav class="arena-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/project-workspace.html">Projects</a>
+      <a class="nav-btn" href="/portfolio.html">Portfolio</a>
+      <a class="nav-btn" href="/opportunities.html">Opportunities</a>
+      <span class="nav-current">Competitions</span>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="arena-container competition-shell">
+    <div class="page-head">
+      <h1>Competition Command Center</h1>
+      <p class="muted">Discover events, form teams, choose problems, plan the workspace, and prepare submission evidence.</p>
+    </div>
+
+    <div class="card filter-bar">
+      <input id="competition-search" type="search" placeholder="Search competitions, organizer, skills..." />
+      <select id="competition-type">
+        <option value="">All event types</option>
+        <option value="HACKATHON">Hackathon</option>
+        <option value="CODING_CONTEST">Coding contest</option>
+        <option value="PROJECT_COMPETITION">Project competition</option>
+        <option value="IDEATHON">Ideathon</option>
+        <option value="TECH_EVENT">Tech event</option>
+        <option value="CASE_COMPETITION">Case competition</option>
+        <option value="COLLEGE_COMPETITION">College competition</option>
+        <option value="OTHER">Other</option>
+      </select>
+      <button class="nav-btn primary-btn" id="filter-competitions">Apply</button>
+      <button class="nav-btn" id="clear-competitions">Clear</button>
+    </div>
+
+    <div class="competition-tabs">
+      <button class="tab-btn active" data-tab="discover">Discover</button>
+      <button class="tab-btn" data-tab="participating">Participating</button>
+      <button class="tab-btn" data-tab="saved">Saved</button>
+      <button class="tab-btn" data-tab="completed">Completed</button>
+    </div>
+
+    <section id="competition-list" class="competition-grid">
+      <div class="state-box"><div class="spinner"></div><p>Loading competitions...</p></div>
+    </section>
+
+    <section id="competition-detail" class="detail-grid hidden"></section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/competitions.js"></script>
+</body>
+</html>

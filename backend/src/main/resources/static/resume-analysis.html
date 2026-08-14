@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resume Analysis | StudentOS-AI</title>
+  <link rel="stylesheet" href="/css/resume.css" />
+  <link rel="stylesheet" href="/css/resume-analysis.css" />
+</head>
+<body>
+  <nav class="resume-nav">
+    <span class="brand">StudentOS-AI</span>
+    <div class="nav-actions">
+      <a class="nav-btn" href="/dashboard.html">Dashboard</a>
+      <a class="nav-btn" href="/classroom.html">Classroom</a>
+      <a class="nav-btn" href="/roadmap.html">Roadmap</a>
+      <a class="nav-btn" href="/coding.html">Coding Arena</a>
+      <a class='nav-btn' href='/interview.html'>Mock Interviews</a>
+      <a class='nav-btn' href='/ai-mentor.html'>AI Mentor</a>
+      <a class="nav-btn" href="/profile.html">AI Identity</a>
+      <a class="nav-btn" href="/resume.html">My Resumes</a>
+      <a class="nav-btn" href="/resume-builder.html">Builder</a>
+      <span class="nav-current">Resume Analysis</span>
+      <button class="nav-btn" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <main class="analysis-container">
+    <div id="state-loading" class="state-box">
+      <div class="spinner"></div>
+      <p class="state-title">Analyzing Resume...</p>
+    </div>
+
+    <div id="state-error" class="state-box hidden">
+      <p class="state-title">Unable to analyze resume.</p>
+      <p class="state-text" id="error-message"></p>
+      <button class="state-btn" id="retry-btn">Try Again</button>
+    </div>
+
+    <div id="analysis" class="hidden">
+      <div class="analysis-head">
+        <div>
+          <h1 id="resume-title">Resume Analysis</h1>
+          <p class="sub" id="resume-meta"></p>
+        </div>
+        <div class="analysis-actions">
+          <a class="btn" href="/ai-mentor.html?q=Review%20my%20resume%20and%20tell%20me%20what%20to%20fix">Ask AI Mentor</a>
+          <a class="btn" href="/resume-builder.html" id="edit-link">Edit Resume</a>
+          <button class="btn btn-primary" id="reanalyze-btn">Re-run Analysis</button>
+          <button class="btn" id="print-btn">Print Report</button>
+        </div>
+      </div>
+
+      <div class="score-row">
+        <div class="score-card overall">
+          <div class="score-ring" id="overall-ring">
+            <div class="score-ring-inner">
+              <span class="score-num" id="overall-score">-</span>
+              <span class="score-label">Overall</span>
+            </div>
+          </div>
+        </div>
+        <div class="score-card">
+          <span class="score-num big" id="ats-score">-</span>
+          <span class="score-label">ATS Score</span>
+          <p class="score-hint" id="ats-badge"></p>
+        </div>
+        <div class="score-card">
+          <span class="score-num big" id="summary-score">-</span>
+          <span class="score-label">Summary Score</span>
+        </div>
+        <div class="score-card">
+          <span class="score-num big" id="keyword-count">-</span>
+          <span class="score-label">Keywords Matched</span>
+          <p class="score-hint" id="keyword-total"></p>
+        </div>
+        <div class="score-card">
+          <span class="score-num big" id="ai-badge">-</span>
+          <span class="score-label">AI Feedback</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <section class="panel">
+          <h2>Component Breakdown</h2>
+          <div id="components" class="components"></div>
+        </section>
+        <section class="panel">
+          <h2>Strengths</h2>
+          <ul id="strengths" class="list good"></ul>
+        </section>
+      </div>
+
+      <div class="grid-2">
+        <section class="panel">
+          <h2>Weaknesses</h2>
+          <ul id="weaknesses" class="list bad"></ul>
+        </section>
+        <section class="panel">
+          <h2>Suggestions</h2>
+          <ol id="suggestions" class="list tip"></ol>
+        </section>
+      </div>
+
+      <div class="grid-2">
+        <section class="panel">
+          <h2>Matched Keywords</h2>
+          <div id="matched-keywords" class="chips"></div>
+        </section>
+        <section class="panel">
+          <h2>Missing Skills</h2>
+          <div id="missing-skills" class="chips"></div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <h2>Job Match</h2>
+        <p class="sub">Compare your resume against a job description.</p>
+        <label class="job-form-label" for="jd-text">Job Description</label>
+        <textarea id="jd-text" rows="6" maxlength="10000" placeholder="Paste the job description here..."></textarea>
+        <div class="job-form-row">
+          <button class="btn btn-primary" id="match-btn">Analyze Job Match</button>
+          <div id="match-result" class="match-result"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Analysis History</h2>
+        <table class="history-table">
+          <thead>
+            <tr><th>#</th><th>Date</th><th>ATS</th><th>Overall</th><th>AI</th><th>Notes</th></tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/resume.js"></script>
+  <script src="/js/resume-analysis.js"></script>
+</body>
+</html>
