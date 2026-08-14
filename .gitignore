@@ -12,3 +12,5 @@ backups/
 *.iml
 *.pid
 *.tmp
+.env
+node_modules/
