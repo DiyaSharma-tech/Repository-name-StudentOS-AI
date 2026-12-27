@@ -69,6 +69,26 @@ class NotificationServiceTest {
     }
 
     @Test
+    void testSendRejectsExternalAndProtocolRelativeActionUrls() {
+        User user = new User();
+        user.setId(1L);
+        when(preferenceService.isNotificationAllowed(1L, NotificationType.APPLICATION)).thenReturn(true);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(notificationRepository.save(any(Notification.class))).thenAnswer(i -> i.getArgument(0));
+
+        Notification external = service.send(1L, NotificationType.APPLICATION, "Title", "Message",
+                NotificationPriority.NORMAL, null, null, "javascript:alert(1)", null);
+        Notification protocolRelative = service.send(1L, NotificationType.APPLICATION, "Title", "Message",
+                NotificationPriority.NORMAL, null, null, "//evil.example/path", null);
+        Notification safe = service.send(1L, NotificationType.APPLICATION, "Title", "Message",
+                NotificationPriority.NORMAL, null, null, "/applications.html?tab=active", null);
+
+        assertNull(external.getActionUrl());
+        assertNull(protocolRelative.getActionUrl());
+        assertEquals("/applications.html?tab=active", safe.getActionUrl());
+    }
+
+    @Test
     void testSendNotificationSuppressedByPreferences() {
         when(preferenceService.isNotificationAllowed(1L, NotificationType.NEWS)).thenReturn(false);
 
