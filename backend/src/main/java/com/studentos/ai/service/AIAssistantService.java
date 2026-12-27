@@ -280,6 +280,10 @@ public class AIAssistantService {
         String favoriteSubjects = profile == null ? "Not specified" : safeContextList(profile.favoriteSubjects(), 10);
         String skills = profile == null ? "Not specified" : safeContextList(profile.skills(), 15);
         String interests = profile == null ? "Not specified" : safeContextList(profile.interests(), 10);
+        String achievements = context == null || context.achievements() == null ? "Not available" : context.achievements().stream()
+                .limit(8).map(a -> safeContextText(a.title(), 80) + ": " + safeContextText(a.description(), 120))
+                .collect(java.util.stream.Collectors.joining("; "));
+        if (achievements.isBlank()) achievements = "No achievements unlocked yet";
         String recentActivity = context == null || context.recentActivities() == null ? "Not available" : context.recentActivities().stream()
                 .limit(5).map(a -> safeContextText(a.type(), 40) + ": " + safeContextText(a.description(), 120))
                 .collect(java.util.stream.Collectors.joining("; "));
@@ -334,6 +338,9 @@ public class AIAssistantService {
                 - Interview attempts: %s; average / latest / best: %s / %s / %s
                 - Interview summary: %s
 
+                ACHIEVEMENTS:
+                - %s
+
                 RECENT ACTIVITY:
                 - %s
 
@@ -374,7 +381,7 @@ public class AIAssistantService {
                 interview == null ? "Not available" : String.valueOf(interview.latestScore()),
                 interview == null ? "Not available" : String.valueOf(interview.highestScore()),
                 interview == null ? "Not available" : safeContextText(interview.performanceSummary(), 240),
-                recentActivity
+                achievements, recentActivity
         );
     }
 
