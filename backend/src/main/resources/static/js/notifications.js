@@ -29,7 +29,7 @@ function getSafeNotificationUrl(value) {
   const url = value.trim();
   // Only allow same-origin root-relative paths; block protocol-relative URLs,
   // schemes (javascript:, data:, etc.), backslashes and control characters.
-  if (!url.startsWith("/") || url.startsWith("//") || url.includes("\\\\") || /[\\u0000-\\u001F\\u007F]/.test(url)) {
+  if (!url.startsWith("/") || url.startsWith("//") || url.includes("\\") || /[\u0000-\u001F\u007F]/.test(url)) {
     return null;
   }
   try {
