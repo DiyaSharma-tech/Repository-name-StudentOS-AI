@@ -195,7 +195,7 @@ public class NotificationService {
      */
     private String sanitizeActionUrl(String actionUrl) {
         if (actionUrl == null || actionUrl.isBlank()
-                || actionUrl.indexOf('\\\\') >= 0
+                || actionUrl.indexOf('\\') >= 0
                 || actionUrl.chars().anyMatch(Character::isISOControl)) {
             return null;
         }
