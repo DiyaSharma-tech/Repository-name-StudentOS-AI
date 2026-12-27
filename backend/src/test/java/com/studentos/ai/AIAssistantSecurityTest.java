@@ -4,6 +4,8 @@ import com.studentos.ai.context.StudentAIContext;
 import com.studentos.ai.context.StudentContextService;
 import com.studentos.ai.dto.AIAssistantChatRequest;
 import com.studentos.ai.dto.AIAssistantChatResponse;
+import com.studentos.ai.dto.AIFeedbackRequest;
+import com.studentos.ai.entity.AIFeedback;
 import com.studentos.ai.entity.AIConversation;
 import com.studentos.ai.entity.AIMessage;
 import com.studentos.ai.prompt.AIMentorPromptBuilder;
@@ -106,6 +108,21 @@ class AIAssistantSecurityTest {
         assertNotNull(response);
         assertFalse(response.message().contains("password"));
         assertTrue(response.message().contains("cannot disclose"));
+    }
+
+    @Test
+    void preventIdorFeedbackSubmissionForAnotherUsersMessage() {
+        Long attackerId = 99L;
+        Long victimMessageId = 50L;
+
+        when(messageRepository.findByIdAndConversationUserId(victimMessageId, attackerId))
+                .thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () ->
+                assistantService.submitFeedback(attackerId, victimMessageId,
+                        new AIFeedbackRequest(AIFeedback.Rating.THUMBS_UP, "Not my message")));
+
+        verifyNoInteractions(feedbackRepository);
     }
 
     @Test
