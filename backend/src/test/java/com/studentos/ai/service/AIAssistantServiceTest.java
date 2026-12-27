@@ -112,8 +112,14 @@ class AIAssistantServiceTest {
         StudentAIContext.CodingInfo coding = new StudentAIContext.CodingInfo(50, 60, 500, 3, 5, List.of());
         StudentAIContext.PlacementInfo placement = new StudentAIContext.PlacementInfo(true, 85, 80, 85, 90, 85, 80);
 
+        StudentAIContext.ClassroomInfo classroom = new StudentAIContext.ClassroomInfo(
+                35, 7, 20, List.of(new StudentAIContext.SubjectInfo("Data Structures", 35, 7, 20))
+        );
+        StudentAIContext.RoadmapInfo roadmap = new StudentAIContext.RoadmapInfo(
+                true, "Backend Engineer Roadmap", 40, 4, 10, "Java Fundamentals", "IN_PROGRESS", "Spring Boot"
+        );
         StudentAIContext context = new StudentAIContext(
-                profile, null, coding, null, resume, placement, null, List.of(), List.of()
+                profile, classroom, coding, roadmap, resume, placement, null, List.of(), List.of()
         );
 
         when(contextService.build(userId)).thenReturn(context);
@@ -128,6 +134,11 @@ class AIAssistantServiceTest {
         assertNotNull(response);
         assertTrue(response.message().contains("Concurrency"));
         assertEquals("CAREER", response.intent());
+        org.mockito.ArgumentCaptor<String> systemPrompt = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(aiProvider).generate(systemPrompt.capture(), eq("User prompt"));
+        assertTrue(systemPrompt.getValue().contains("Data Structures: 35% (7/20 topics)"));
+        assertTrue(systemPrompt.getValue().contains("Next milestone: Spring Boot"));
+        assertTrue(systemPrompt.getValue().contains("Weak subjects: None recorded"));
     }
 
     @Test
