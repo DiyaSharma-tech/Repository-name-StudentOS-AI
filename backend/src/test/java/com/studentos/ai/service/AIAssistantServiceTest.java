@@ -137,7 +137,7 @@ class AIAssistantServiceTest {
 
         AIMessage msg = new AIMessage();
         msg.setId(msgId);
-        when(messageRepository.findById(msgId)).thenReturn(Optional.of(msg));
+        when(messageRepository.findByIdAndConversationUserId(msgId, userId)).thenReturn(Optional.of(msg));
         when(feedbackRepository.findByMessageIdAndUserId(msgId, userId)).thenReturn(Optional.empty());
 
         assistantService.submitFeedback(userId, msgId, new AIFeedbackRequest(AIFeedback.Rating.THUMBS_UP, "Very accurate advice"));
