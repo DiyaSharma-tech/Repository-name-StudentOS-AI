@@ -209,7 +209,7 @@ public class AIAssistantService {
 
     @Transactional
     public void submitFeedback(Long userId, Long messageId, AIFeedbackRequest request) {
-        AIMessage msg = messageRepository.findById(messageId)
+        AIMessage msg = messageRepository.findByIdAndConversationUserId(messageId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Message not found"));
 
         AIFeedback feedback = feedbackRepository.findByMessageIdAndUserId(messageId, userId)
