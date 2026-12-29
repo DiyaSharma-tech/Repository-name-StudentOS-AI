@@ -177,6 +177,8 @@ class CommunityServiceTest {
         Long userId = 10L;
         Long targetId = 50L;
 
+        CommunityPost targetPost = new CommunityPost();
+        when(posts.findById(targetId)).thenReturn(Optional.of(targetPost));
         when(reports.findByReporterIdAndTargetTypeAndTargetId(userId, Report.TargetType.POST, targetId))
                 .thenReturn(Optional.of(new Report()));
 
