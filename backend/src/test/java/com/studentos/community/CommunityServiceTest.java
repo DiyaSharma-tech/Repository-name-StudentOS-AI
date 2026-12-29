@@ -174,6 +174,24 @@ class CommunityServiceTest {
     }
 
     @Test
+    void communityFeedDoesNotExposePrivatePostsToOtherMembers() {
+        Community community = new Community();
+        community.setVisibility(Community.Visibility.PUBLIC);
+        when(communities.findById(5L)).thenReturn(Optional.of(community));
+
+        CommunityPost privatePost = new CommunityPost();
+        privatePost.setUserId(10L);
+        privatePost.setCommunityId(5L);
+        privatePost.setVisibility(CommunityPost.Visibility.PRIVATE);
+        when(posts.findByCommunityIdAndDeletedAtIsNullOrderByCreatedAtDesc(eq(5L), any()))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(privatePost)));
+
+        var result = service.communityPosts(20L, 5L, 0, 20);
+
+        assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
     void blockedParticipantCannotReadOrSendMessagesInExistingConversation() {
         Long conversationId = 77L;
         when(conversationMembers.findByConversationId(conversationId))
