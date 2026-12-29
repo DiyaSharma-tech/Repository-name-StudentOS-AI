@@ -112,7 +112,7 @@ public class ResumeService {
 
     @Transactional
     public List<ResumeResponse> list(Long userId) {
-        return resumeRepository.findByUserIdOrderByUpdatedAtDesc(userId).stream()
+        return resumeRepository.findByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId).stream()
                 .map(this::toResponse)
                 .toList();
     }
@@ -265,7 +265,7 @@ public class ResumeService {
 
     @Transactional(readOnly = true)
     public List<VersionDTO> versions(Long userId) {
-        Resume resume = resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)
+        Resume resume = resumeRepository.findFirstByUserIdAndIsActiveTrueOrderByCreatedAtDesc(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("No resume found"));
         return versionRepository.findByResumeIdOrderByVersionNumberAsc(resume.getId()).stream()
                 .map(v -> new VersionDTO(v.getId(), v.getVersionNumber(), v.getCreatedAt().toString()))
@@ -276,7 +276,7 @@ public class ResumeService {
     public ResumeResponse restoreVersion(Long userId, Long versionId) {
         ResumeVersion version = versionRepository.findById(versionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Version not found"));
-        Resume resume = resumeRepository.findByIdAndUserId(version.getResumeId(), userId)
+        Resume resume = resumeRepository.findByIdAndUserIdAndIsActiveTrue(version.getResumeId(), userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Version not found"));
         ResumeRequest request;
         try {
@@ -298,7 +298,7 @@ public class ResumeService {
     // ------------------------------------------------------------------
 
     private Resume requireOwned(Long userId, Long resumeId) {
-        return resumeRepository.findByIdAndUserId(resumeId, userId)
+        return resumeRepository.findByIdAndUserIdAndIsActiveTrue(resumeId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Resume not found"));
     }
 
