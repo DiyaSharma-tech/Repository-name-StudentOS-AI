@@ -214,7 +214,7 @@ public class OtpService {
 
     private User lockUserForOtpIssuance(Long userId) {
         return userRepository.findByIdForUpdate(userId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, 'Account no longer exists'));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Account no longer exists"));
     }
 
     private User requireByEmail(String email) {
