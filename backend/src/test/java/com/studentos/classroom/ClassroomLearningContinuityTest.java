@@ -228,6 +228,30 @@ class ClassroomLearningContinuityTest {
         verifyNoInteractions(profileRepository);
     }
 
+
+    @Test
+    void subjectSummariesLoadTopicCountsInOneBulkQuery() {
+        ClassroomService service = new ClassroomService(
+                subjectRepository, topicRepository, topicProgressRepository, learningResourceRepository);
+        Subject dataStructures = subject(3L, "Data Structures");
+        Subject databases = subject(4L, "Database Systems");
+        when(subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc())
+                .thenReturn(List.of(dataStructures, databases));
+        when(topicRepository.findActiveTopicCountsBySubjectIds(List.of(3L, 4L)))
+                .thenReturn(List.<Object[]>of(new Object[]{3L, 5L}, new Object[]{4L, 2L}));
+        when(topicProgressRepository.findCompletedTopicCountsBySubjectId(7L))
+                .thenReturn(List.of(new Object[]{3L, 2L}));
+
+        var summaries = service.getSubjects(7L);
+
+        assertThat(summaries).hasSize(2);
+        assertThat(summaries.get(0).topicCount()).isEqualTo(5L);
+        assertThat(summaries.get(0).completedTopics()).isEqualTo(2L);
+        assertThat(summaries.get(1).topicCount()).isEqualTo(2L);
+        assertThat(summaries.get(1).completedTopics()).isZero();
+        verify(topicRepository).findActiveTopicCountsBySubjectIds(List.of(3L, 4L));
+    }
+
     private Topic topic(Long id, Long subjectId, String title) {
         Topic topic = new Topic();
         topic.setId(id);
