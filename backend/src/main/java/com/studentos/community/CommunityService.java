@@ -926,7 +926,11 @@ public class CommunityService {
     }
 
     private void requireConversationMember(Long userId, Long conversationId) {
-        if (!conversationMembers.existsByConversationIdAndUserId(conversationId, userId)) throw forbidden();
+        List<ConversationMember> participants = conversationMembers.findByConversationId(conversationId);
+        if (participants.stream().noneMatch(member -> member.getUserId().equals(userId))) throw forbidden();
+        for (ConversationMember participant : participants) {
+            if (!participant.getUserId().equals(userId)) ensureNotBlocked(userId, participant.getUserId());
+        }
     }
     private long unreadMessages(Long userId) {
         return conversationMembers.findByUserId(userId).stream().mapToLong(cm -> messages.countByConversationIdAndSenderIdNotAndReadAtIsNull(cm.getConversationId(), userId)).sum();
