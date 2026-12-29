@@ -7,11 +7,11 @@ import java.util.Optional;
 
 public interface ResumeRepository extends JpaRepository<Resume, Long> {
 
-    Optional<Resume> findFirstByUserIdOrderByCreatedAtDesc(Long userId);
+    Optional<Resume> findFirstByUserIdAndIsActiveTrueOrderByCreatedAtDesc(Long userId);
 
-    List<Resume> findByUserIdOrderByUpdatedAtDesc(Long userId);
+    List<Resume> findByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(Long userId);
 
-    Optional<Resume> findByIdAndUserId(Long id, Long userId);
+    Optional<Resume> findByIdAndUserIdAndIsActiveTrue(Long id, Long userId);
 
     Optional<Resume> findFirstByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(Long userId);
 }
