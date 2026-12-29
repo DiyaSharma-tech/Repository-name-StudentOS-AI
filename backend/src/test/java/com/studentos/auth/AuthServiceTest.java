@@ -25,6 +25,7 @@ class AuthServiceTest {
     @Mock private RefreshTokenRepository refreshTokenRepository;
     @Mock private PasswordResetTokenRepository passwordResetTokenRepository;
     @Mock private OtpService otpService;
+    @Mock private EmailService emailService;
     @Mock private JwtService jwtService;
     @Mock private PasswordEncoder passwordEncoder;
 
@@ -34,7 +35,7 @@ class AuthServiceTest {
     void setUp() {
         authService = new AuthService(
                 userRepository, refreshTokenRepository, passwordResetTokenRepository,
-                otpService, jwtService, passwordEncoder, 7
+                otpService, emailService, jwtService, passwordEncoder, 7
         );
     }
 
@@ -143,7 +144,12 @@ class AuthServiceTest {
         user.setEmail("user@test.com");
         when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(user));
 
-        String token = authService.forgotPassword("user@test.com");
+        String response = authService.forgotPassword("user@test.com");
+        assertEquals("If the account exists, password reset instructions have been generated.", response);
+
+        org.mockito.ArgumentCaptor<String> tokenCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(emailService).sendOtp(eq("user@test.com"), tokenCaptor.capture());
+        String token = tokenCaptor.getValue();
         assertNotNull(token);
         assertTrue(token.length() > 20);
 
@@ -158,6 +164,18 @@ class AuthServiceTest {
         assertDoesNotThrow(() -> authService.resetPassword(token, "newpassword123"));
         assertNotNull(resetToken.getUsedAt());
         verify(userRepository, times(1)).save(user);
+    }
+
+
+    @Test
+    void forgotPasswordReturnsSameGenericMessageForUnknownAccount() {
+        when(userRepository.findByEmail("missing@test.com")).thenReturn(Optional.empty());
+
+        String response = authService.forgotPassword("missing@test.com");
+
+        assertEquals("If the account exists, password reset instructions have been generated.", response);
+        verifyNoInteractions(emailService);
+        verify(passwordResetTokenRepository, never()).save(any(PasswordResetToken.class));
     }
 
     @Test
