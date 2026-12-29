@@ -183,7 +183,6 @@ class CommunityServiceTest {
         post.setUserId(10L);
         post.setVisibility(CommunityPost.Visibility.PRIVATE);
         PostComment comment = new PostComment();
-        comment.setId(70L);
         comment.setPostId(50L);
         comment.setUserId(20L);
         when(posts.findById(50L)).thenReturn(Optional.of(post));
