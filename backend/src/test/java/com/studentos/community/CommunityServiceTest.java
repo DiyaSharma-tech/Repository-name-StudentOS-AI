@@ -183,7 +183,6 @@ class CommunityServiceTest {
         post.setUserId(10L);
         post.setVisibility(CommunityPost.Visibility.PRIVATE);
         PostComment comment = new PostComment();
-        comment.setId(70L);
         comment.setPostId(50L);
         comment.setUserId(20L);
         when(posts.findById(50L)).thenReturn(Optional.of(post));
@@ -202,7 +201,6 @@ class CommunityServiceTest {
         question.setUserId(10L);
         question.setVisibility(CommunityPost.Visibility.PRIVATE);
         PostAnswer answer = new PostAnswer();
-        answer.setId(80L);
         answer.setPostId(50L);
         answer.setUserId(20L);
         when(posts.findById(50L)).thenReturn(Optional.of(question));
