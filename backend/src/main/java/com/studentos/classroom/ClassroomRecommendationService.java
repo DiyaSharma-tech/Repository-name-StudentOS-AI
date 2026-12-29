@@ -8,7 +8,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -40,56 +42,65 @@ public class ClassroomRecommendationService {
     @Transactional(readOnly = true)
     public RecommendedTopicDTO getNextRecommendedTopic(Long userId) {
         List<Subject> subjects = subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc();
-        Set<Long> completedTopicIds = topicProgressRepository.findCompletedActiveTopicIdsByUserId(userId).stream()
-                .collect(Collectors.toSet());
+        if (subjects.isEmpty()) {
+            return allCaughtUp();
+        }
+
+        List<Long> subjectIds = subjects.stream().map(Subject::getId).toList();
+        Map<Long, Subject> subjectsById = subjects.stream()
+                .collect(Collectors.toMap(Subject::getId, Function.identity()));
+        Map<Long, List<Topic>> topicsBySubject = topicRepository
+                .findBySubjectIdInAndActiveTrueOrderBySubjectIdAscDisplayOrderAsc(subjectIds).stream()
+                .collect(Collectors.groupingBy(Topic::getSubjectId));
+
+        Set<Long> completedTopicIds = topicProgressRepository.findCompletedActiveTopicIdsByUserId(userId)
+                .stream().collect(Collectors.toSet());
 
         var lastAccessed = topicProgressRepository
                 .findFirstByUserIdAndCompletedFalseAndLastAccessedAtIsNotNullOrderByLastAccessedAtDesc(userId);
         if (lastAccessed.isPresent()) {
-            Topic resumeTopic = topicRepository.findByIdAndActiveTrue(lastAccessed.get().getTopicId()).orElse(null);
-            if (resumeTopic != null && !completedTopicIds.contains(resumeTopic.getId())) {
-                Subject resumeSubject = subjectRepository.findByIdAndActiveTrue(resumeTopic.getSubjectId()).orElse(null);
-                if (resumeSubject != null) {
-                    return new RecommendedTopicDTO(
-                            resumeTopic.getId(), resumeSubject.getId(), resumeSubject.getName(),
-                            resumeTopic.getTitle(),
-                            "Continue where you left off: " + resumeTopic.getTitle() + ".");
-                }
+            Long topicId = lastAccessed.get().getTopicId();
+            Topic resumeTopic = topicsBySubject.values().stream()
+                    .flatMap(List::stream)
+                    .filter(topic -> topic.getId().equals(topicId))
+                    .findFirst().orElse(null);
+            Subject resumeSubject = resumeTopic == null ? null : subjectsById.get(resumeTopic.getSubjectId());
+            if (resumeTopic != null && resumeSubject != null && !completedTopicIds.contains(topicId)) {
+                return new RecommendedTopicDTO(
+                        resumeTopic.getId(), resumeSubject.getId(), resumeSubject.getName(),
+                        resumeTopic.getTitle(),
+                        "Continue where you left off: " + resumeTopic.getTitle() + ".");
             }
         }
 
         List<Subject> candidates = subjects.stream()
-                .filter(subject -> topicRepository.findBySubjectIdAndActiveTrueOrderByDisplayOrderAsc(subject.getId())
-                        .stream()
+                .filter(subject -> topicsBySubject.getOrDefault(subject.getId(), List.of()).stream()
                         .anyMatch(topic -> !completedTopicIds.contains(topic.getId())))
                 .toList();
         if (candidates.isEmpty()) {
-            return new RecommendedTopicDTO(null, null, null, null,
-                    "You have completed every available topic. New content is on the way.");
+            return allCaughtUp();
         }
 
         StudentProfile profile = profileRepository.findByUserId(userId).orElse(null);
-        List<String> weakSubjects = profile == null
-                ? List.of()
-                : profile.getWeakSubjects() == null ? List.of() : profile.getWeakSubjects();
+        List<String> weakSubjects = profile == null || profile.getWeakSubjects() == null
+                ? List.of() : profile.getWeakSubjects();
 
         Subject weakMatch = candidates.stream()
                 .filter(subject -> isWeakSubject(subject, weakSubjects))
-                .findFirst()
-                .orElse(null);
+                .findFirst().orElse(null);
 
         if (weakMatch != null) {
-            Topic topic = firstIncomplete(weakMatch, completedTopicIds);
+            Topic topic = firstIncomplete(topicsBySubject.getOrDefault(weakMatch.getId(), List.of()), completedTopicIds);
             return new RecommendedTopicDTO(
                     topic.getId(), weakMatch.getId(), weakMatch.getName(), topic.getTitle(),
                     "You listed \"" + weakMatch.getName() + "\" as a weak subject. Strengthen it starting with \"" + topic.getTitle() + "\".");
         }
 
         Subject subject = candidates.get(0);
-        Topic topic = firstIncomplete(subject, completedTopicIds);
-        long completed = topicRepository.findBySubjectIdAndActiveTrueOrderByDisplayOrderAsc(subject.getId())
-                .stream().filter(t -> completedTopicIds.contains(t.getId())).count();
-        long total = topicRepository.countBySubjectIdAndActiveTrue(subject.getId());
+        List<Topic> subjectTopics = topicsBySubject.getOrDefault(subject.getId(), List.of());
+        Topic topic = firstIncomplete(subjectTopics, completedTopicIds);
+        long completed = subjectTopics.stream().filter(t -> completedTopicIds.contains(t.getId())).count();
+        long total = subjectTopics.size();
 
         String reason = completed == 0
                 ? "Start your learning journey with the first topic in " + subject.getName() + "."
@@ -98,16 +109,21 @@ public class ClassroomRecommendationService {
         return new RecommendedTopicDTO(topic.getId(), subject.getId(), subject.getName(), topic.getTitle(), reason);
     }
 
-    private Topic firstIncomplete(Subject subject, Set<Long> completedTopicIds) {
-        return topicRepository.findBySubjectIdAndActiveTrueOrderByDisplayOrderAsc(subject.getId()).stream()
+    private RecommendedTopicDTO allCaughtUp() {
+        return new RecommendedTopicDTO(null, null, null, null,
+                "You have completed every available topic. New content is on the way.");
+    }
+
+    private Topic firstIncomplete(List<Topic> topics, Set<Long> completedTopicIds) {
+        return topics.stream()
                 .filter(topic -> !completedTopicIds.contains(topic.getId()))
-                .findFirst()
-                .orElseThrow();
+                .findFirst().orElseThrow();
     }
 
     private boolean isWeakSubject(Subject subject, List<String> weakSubjects) {
         String subjectKey = (subject.getName() + " " + subject.getDescription()).toLowerCase(Locale.ROOT);
         return weakSubjects.stream()
+                .filter(w -> w != null && !w.isBlank())
                 .map(w -> w.toLowerCase(Locale.ROOT))
                 .anyMatch(subjectKey::contains);
     }
