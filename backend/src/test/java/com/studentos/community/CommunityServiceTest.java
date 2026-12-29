@@ -197,6 +197,7 @@ class CommunityServiceTest {
         when(conversationMembers.findByConversationId(conversationId))
                 .thenReturn(List.of(new ConversationMember(conversationId, 20L),
                         new ConversationMember(conversationId, 10L)));
+        when(blocked.existsByBlockerIdAndBlockedId(20L, 10L)).thenReturn(false);
         when(blocked.existsByBlockerIdAndBlockedId(10L, 20L)).thenReturn(true);
 
         assertThrows(ApiException.class,
