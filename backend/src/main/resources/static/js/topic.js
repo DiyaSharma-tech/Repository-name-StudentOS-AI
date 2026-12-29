@@ -156,6 +156,32 @@ function renderTopic(t) {
   }
 
   renderResources(t.resources || []);
+  if (t.completed) loadNextStep();
+}
+
+async function loadNextStep() {
+  const card = document.getElementById("next-step-card");
+  const link = document.getElementById("next-step-link");
+  const detail = document.getElementById("next-step-detail");
+  card.classList.add("hidden");
+  try {
+    const response = await api.get("/api/classroom/recommendation");
+    const recommendation = response.data;
+    const nextId = Number(recommendation?.topicId);
+    if (!Number.isSafeInteger(nextId) || nextId <= 0 || nextId === Number(currentTopic?.id)) {
+      detail.textContent = recommendation?.reason || "You are all caught up in your classroom.";
+      card.classList.remove("hidden");
+      link.classList.add("hidden");
+      return;
+    }
+    link.href = `/topic.html?id=${nextId}`;
+    link.textContent = `Continue: ${recommendation.topicTitle || "Next topic"}`;
+    detail.textContent = recommendation.reason || "Your next recommended learning step is ready.";
+    link.classList.remove("hidden");
+    card.classList.remove("hidden");
+  } catch {
+    // Completion remains successful even if the recommendation service is unavailable.
+  }
 }
 
 function renderResources(resources) {
@@ -207,6 +233,7 @@ async function completeTopic() {
       toast.textContent = "Already completed — no extra XP.";
     }
     toast.classList.remove("hidden");
+    await loadNextStep();
   } catch (err) {
     toast.textContent = err.message || "Could not complete the topic.";
     toast.classList.remove("hidden");
