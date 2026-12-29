@@ -81,6 +81,43 @@ class ClassroomLearningContinuityTest {
         assertThat(recommendation.reason()).contains("Continue where you left off");
     }
 
+
+    @Test
+    void topicProgressLookupIsScopedToTheAuthenticatedStudent() {
+        ClassroomService service = new ClassroomService(
+                subjectRepository, topicRepository, topicProgressRepository, learningResourceRepository);
+        Topic topic = topic(11L, 3L, "Binary Search");
+        Subject subject = subject(3L, "Data Structures");
+        TopicProgress anotherStudentsProgress = new TopicProgress();
+        anotherStudentsProgress.setUserId(7L);
+        anotherStudentsProgress.setTopicId(11L);
+        anotherStudentsProgress.setProgressPercentage(60);
+
+        when(topicRepository.findByIdAndActiveTrue(11L)).thenReturn(Optional.of(topic));
+        when(subjectRepository.findByIdAndActiveTrue(3L)).thenReturn(Optional.of(subject));
+        // The authenticated student is 9; another student's row must never be loaded.
+        when(topicProgressRepository.findByUserIdAndTopicId(9L, 11L)).thenReturn(Optional.empty());
+        when(learningResourceRepository.findByTopicIdOrderByDisplayOrderAsc(11L)).thenReturn(List.of());
+
+        TopicDetailDTO result = service.getTopic(9L, 11L);
+
+        assertThat(result.progressPercentage()).isZero();
+        verify(topicProgressRepository).findByUserIdAndTopicId(9L, 11L);
+        verify(topicProgressRepository).save(org.mockito.ArgumentMatchers.argThat(saved ->
+                saved.getUserId().equals(9L) && saved.getTopicId().equals(11L)));
+    }
+
+    @Test
+    void inactiveOrUnknownTopicCannotBeOpened() {
+        ClassroomService service = new ClassroomService(
+                subjectRepository, topicRepository, topicProgressRepository, learningResourceRepository);
+        when(topicRepository.findByIdAndActiveTrue(404L)).thenReturn(Optional.empty());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.getTopic(9L, 404L))
+                .isInstanceOf(com.studentos.common.ResourceNotFoundException.class)
+                .hasMessageContaining("Topic not found");
+    }
+
     private Topic topic(Long id, Long subjectId, String title) {
         Topic topic = new Topic();
         topic.setId(id);
