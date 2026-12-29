@@ -152,12 +152,13 @@ class AuthServiceTest {
         resetToken.setTokenHash(JwtService.sha256Hex(token));
         resetToken.setExpiresAt(LocalDateTime.now().plusMinutes(10));
 
-        when(passwordResetTokenRepository.findByTokenHash(JwtService.sha256Hex(token))).thenReturn(Optional.of(resetToken));
+        when(passwordResetTokenRepository.findByTokenHashForUpdate(JwtService.sha256Hex(token))).thenReturn(Optional.of(resetToken));
         when(passwordEncoder.encode("newpassword123")).thenReturn("new_hash");
 
         assertDoesNotThrow(() -> authService.resetPassword(token, "newpassword123"));
         assertNotNull(resetToken.getUsedAt());
         verify(userRepository, times(1)).save(user);
+        verify(passwordResetTokenRepository).findByTokenHashForUpdate(JwtService.sha256Hex(token));
     }
 
     @Test
