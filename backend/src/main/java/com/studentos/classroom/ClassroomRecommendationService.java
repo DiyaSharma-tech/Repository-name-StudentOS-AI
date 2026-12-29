@@ -121,7 +121,8 @@ public class ClassroomRecommendationService {
     }
 
     private boolean isWeakSubject(Subject subject, List<String> weakSubjects) {
-        String subjectKey = (subject.getName() + " " + subject.getDescription()).toLowerCase(Locale.ROOT);
+        String subjectKey = (subject.getName() + " " + (subject.getDescription() == null ? "" : subject.getDescription()))
+                .toLowerCase(Locale.ROOT);
         return weakSubjects.stream()
                 .filter(w -> w != null && !w.isBlank())
                 .map(w -> w.toLowerCase(Locale.ROOT))
