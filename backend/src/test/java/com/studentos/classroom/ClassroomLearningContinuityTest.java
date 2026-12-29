@@ -88,11 +88,6 @@ class ClassroomLearningContinuityTest {
                 subjectRepository, topicRepository, topicProgressRepository, learningResourceRepository);
         Topic topic = topic(11L, 3L, "Binary Search");
         Subject subject = subject(3L, "Data Structures");
-        TopicProgress anotherStudentsProgress = new TopicProgress();
-        anotherStudentsProgress.setUserId(7L);
-        anotherStudentsProgress.setTopicId(11L);
-        anotherStudentsProgress.setProgressPercentage(60);
-
         when(topicRepository.findByIdAndActiveTrue(11L)).thenReturn(Optional.of(topic));
         when(subjectRepository.findByIdAndActiveTrue(3L)).thenReturn(Optional.of(subject));
         // The authenticated student is 9; another student's row must never be loaded.
@@ -106,6 +101,35 @@ class ClassroomLearningContinuityTest {
         verify(topicProgressRepository).save(org.mockito.ArgumentMatchers.argThat(saved ->
                 saved.getUserId().equals(9L) && saved.getTopicId().equals(11L)));
     }
+
+
+    @Test
+    void reopeningTopicRefreshesLastAccessedWithoutResettingExistingProgress() {
+        ClassroomService service = new ClassroomService(
+                subjectRepository, topicRepository, topicProgressRepository, learningResourceRepository);
+        Topic topic = topic(11L, 3L, "Binary Search");
+        Subject subject = subject(3L, "Data Structures");
+        LocalDateTime originalStart = LocalDateTime.now().minusDays(2);
+        TopicProgress existing = new TopicProgress();
+        existing.setUserId(9L);
+        existing.setTopicId(11L);
+        existing.setStartedAt(originalStart);
+        existing.setLastAccessedAt(originalStart);
+        existing.setProgressPercentage(45);
+
+        when(topicRepository.findByIdAndActiveTrue(11L)).thenReturn(Optional.of(topic));
+        when(subjectRepository.findByIdAndActiveTrue(3L)).thenReturn(Optional.of(subject));
+        when(topicProgressRepository.findByUserIdAndTopicId(9L, 11L)).thenReturn(Optional.of(existing));
+        when(learningResourceRepository.findByTopicIdOrderByDisplayOrderAsc(11L)).thenReturn(List.of());
+
+        TopicDetailDTO result = service.getTopic(9L, 11L);
+
+        assertThat(existing.getStartedAt()).isEqualTo(originalStart);
+        assertThat(existing.getLastAccessedAt()).isAfter(originalStart);
+        assertThat(result.progressPercentage()).isEqualTo(45);
+        verify(topicProgressRepository).save(existing);
+    }
+
 
     @Test
     void inactiveOrUnknownTopicCannotBeOpened() {
