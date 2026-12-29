@@ -608,6 +608,7 @@ public class CommunityService {
         if (targetType == null || targetId == null || reason == null || reason.isBlank()) {
             throw bad("Missing required report fields");
         }
+        validateReportTarget(userId, targetType, targetId);
         if (reports.findByReporterIdAndTargetTypeAndTargetId(userId, targetType, targetId).isPresent()) {
             throw conflict("You have already reported this content.");
         }
@@ -618,6 +619,34 @@ public class CommunityService {
         r.setReason(clean(reason));
         r.setStatus(Report.Status.OPEN);
         return reports.save(r);
+    }
+
+    private void validateReportTarget(Long reporterId, Report.TargetType targetType, Long targetId) {
+        switch (targetType) {
+            case USER -> {
+                requireUser(targetId);
+                if (Objects.equals(reporterId, targetId)) throw bad("You cannot report your own account.");
+            }
+            case POST -> {
+                CommunityPost post = requirePost(targetId);
+                if (!postVisible(reporterId, post)) throw forbidden();
+            }
+            case COMMENT -> {
+                PostComment comment = comments.findById(targetId)
+                        .filter(c -> c.getDeletedAt() == null)
+                        .orElseThrow(() -> new ResourceNotFoundException("Comment not found"));
+                CommunityPost post = requirePost(comment.getPostId());
+                if (!postVisible(reporterId, post)) throw forbidden();
+            }
+            case ANSWER -> {
+                PostAnswer answer = answers.findById(targetId)
+                        .filter(a -> a.getDeletedAt() == null)
+                        .orElseThrow(() -> new ResourceNotFoundException("Answer not found"));
+                CommunityPost question = requirePost(answer.getPostId());
+                if (question.getPostType() != CommunityPost.PostType.QUESTION) throw bad("Answer target is not a question.");
+                if (!postVisible(reporterId, question)) throw forbidden();
+            }
+        }
     }
 
     // ------------------------------------------------------------------
