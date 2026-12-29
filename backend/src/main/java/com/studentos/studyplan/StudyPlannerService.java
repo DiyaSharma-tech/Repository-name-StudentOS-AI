@@ -285,6 +285,24 @@ public class StudyPlannerService {
     }
 
     private void addClassroomCandidate(Long userId, List<Candidate> list) {
+        var lastAccessed = topicProgressRepository
+                .findFirstByUserIdAndCompletedFalseAndLastAccessedAtIsNotNullOrderByLastAccessedAtDesc(userId);
+        if (lastAccessed.isPresent()) {
+            Topic resumeTopic = topicRepository.findByIdAndActiveTrue(lastAccessed.get().getTopicId()).orElse(null);
+            if (resumeTopic != null) {
+                Subject resumeSubject = subjectRepository.findByIdAndActiveTrue(resumeTopic.getSubjectId()).orElse(null);
+                if (resumeSubject != null) {
+                    list.add(candidate(resumeTopic.getTitle(), StudyTask.Type.LEARNING,
+                            "Resume your " + resumeSubject.getName() + " classroom topic.",
+                            clamp(resumeTopic.getEstimatedMinutes(), 20, 45), StudyTask.Priority.HIGH,
+                            StudyTask.Source.CLASSROOM,
+                            "Continue where you last left off in " + resumeSubject.getName() + ".",
+                            "/topic.html?id=" + resumeTopic.getId(), "TOPIC", resumeTopic.getId()));
+                    return;
+                }
+            }
+        }
+
         Set<Long> completed = new HashSet<>(topicProgressRepository.findCompletedActiveTopicIdsByUserId(userId));
         for (Subject subject : subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc()) {
             for (Topic topic : topicRepository.findBySubjectIdAndActiveTrueOrderByDisplayOrderAsc(subject.getId())) {
@@ -294,7 +312,7 @@ public class StudyPlannerService {
                             clamp(topic.getEstimatedMinutes(), 20, 45), StudyTask.Priority.MEDIUM,
                             StudyTask.Source.CLASSROOM,
                             "This is the next incomplete topic in " + subject.getName() + ".",
-                            "/classroom.html", "TOPIC", topic.getId()));
+                            "/topic.html?id=" + topic.getId(), "TOPIC", topic.getId()));
                     return;
                 }
             }
