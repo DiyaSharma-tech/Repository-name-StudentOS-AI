@@ -18,12 +18,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.LinkOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -208,14 +212,46 @@ public class ResumeService {
 
         String extracted = parserService.extractText(content, original);
         String storedName = UUID.randomUUID() + "." + extension;
-        Path target = Paths.get(uploadDir, String.valueOf(userId), storedName);
+        Path uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
+        Path target;
         try {
-            Files.createDirectories(target.getParent());
-            Files.write(target, content);
+            Files.createDirectories(uploadRoot);
+            Path realRoot = uploadRoot.toRealPath();
+            Path userDirectory = realRoot.resolve(String.valueOf(userId)).normalize();
+            if (!userDirectory.startsWith(realRoot)) {
+                throw new IOException("Upload directory escaped configured root");
+            }
+            Files.createDirectories(userDirectory);
+            Path realUserDirectory = userDirectory.toRealPath();
+            if (!realUserDirectory.startsWith(realRoot)) {
+                throw new IOException("Upload directory resolves outside configured root");
+            }
+            target = realUserDirectory.resolve(storedName).normalize();
+            if (!target.startsWith(realUserDirectory)) {
+                throw new IOException("Upload target escaped user directory");
+            }
+            Files.write(target, content, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
         } catch (IOException e) {
             log.error("Failed to store uploaded resume", e);
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "The uploaded file could not be stored.");
+        }
+
+        // If any database write or transaction commit fails, remove the already-written file.
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            Path uploadedPath = target;
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    if (status == STATUS_ROLLED_BACK) {
+                        try {
+                            Files.deleteIfExists(uploadedPath);
+                        } catch (IOException cleanupError) {
+                            log.warn("Failed to clean up rolled-back resume upload", cleanupError);
+                        }
+                    }
+                }
+            });
         }
 
         Resume resume = new Resume();
@@ -249,11 +285,22 @@ public class ResumeService {
         Resume resume = requireOwned(userId, resumeId);
         ResumeFile file = fileRepository.findFirstByResumeIdOrderByCreatedAtDesc(resumeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Resume file not found"));
-        Path path = Paths.get(file.getStoragePath());
-        if (!Files.exists(path)) {
+        Path uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
+        try {
+            Path realRoot = uploadRoot.toRealPath();
+            Path storedPath = Paths.get(file.getStoragePath()).toAbsolutePath().normalize();
+            if (!storedPath.startsWith(uploadRoot)) {
+                throw new ResourceNotFoundException("Resume file not found");
+            }
+            Path realPath = storedPath.toRealPath();
+            if (!realPath.startsWith(realRoot)
+                    || !Files.isRegularFile(realPath, LinkOption.NOFOLLOW_LINKS)) {
+                throw new ResourceNotFoundException("Resume file not found");
+            }
+            return new DownloadResult(file.getOriginalFilename(), file.getContentType(), realPath);
+        } catch (IOException e) {
             throw new ResourceNotFoundException("Resume file not found");
         }
-        return new DownloadResult(file.getOriginalFilename(), file.getContentType(), path);
     }
 
     public record DownloadResult(String filename, String contentType, Path path) {
