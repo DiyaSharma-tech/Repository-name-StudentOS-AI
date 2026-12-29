@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -113,19 +112,17 @@ public class ClassroomService {
     }
 
     private Map<Long, Long> completedPerSubject(Long userId) {
-        Map<Long, Long> raw = topicProgressRepository.findCompletedActiveTopicIdsByUserId(userId).stream()
-                .collect(Collectors.groupingBy(
-                        id -> topicRepository.findById(id).map(Topic::getSubjectId).orElse(-1L),
-                        Collectors.counting()));
-        raw.remove(-1L);
-        return raw;
+        return topicProgressRepository.findCompletedTopicCountsBySubjectId(userId).stream()
+                .collect(Collectors.toMap(
+                        row -> ((Number) row[0]).longValue(),
+                        row -> ((Number) row[1]).longValue()));
     }
 
     private Map<Long, TopicProgress> progressByTopic(Long userId, List<Long> topicIds) {
-        return topicIds.stream()
-                .map(id -> topicProgressRepository.findByUserIdAndTopicId(userId, id))
-                .filter(Optional::isPresent)
-                .map(Optional::get)
+        if (topicIds.isEmpty()) {
+            return Map.of();
+        }
+        return topicProgressRepository.findByUserIdAndTopicIdIn(userId, topicIds).stream()
                 .collect(Collectors.toMap(TopicProgress::getTopicId, Function.identity()));
     }
 
