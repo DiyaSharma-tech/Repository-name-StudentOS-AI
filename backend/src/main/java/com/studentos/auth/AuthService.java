@@ -162,7 +162,7 @@ public class AuthService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Token and new password are required");
         }
 
-        PasswordResetToken token = passwordResetTokenRepository.findByTokenHash(JwtService.sha256Hex(rawToken.trim()))
+        PasswordResetToken token = passwordResetTokenRepository.findByTokenHashForUpdate(JwtService.sha256Hex(rawToken.trim()))
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Invalid or expired password reset token"));
 
         if (token.getUsedAt() != null) {
