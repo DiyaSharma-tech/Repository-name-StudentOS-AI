@@ -2,6 +2,7 @@ package com.studentos.classroom;
 
 import com.studentos.classroom.dto.TopicDetailDTO;
 import com.studentos.profile.ProfileRepository;
+import com.studentos.profile.StudentProfile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -34,8 +35,8 @@ class ClassroomLearningContinuityTest {
         Topic topic = topic(11L, 3L, "Binary Search");
         Subject subject = subject(3L, "Data Structures");
 
-        when(topicRepository.findByIdAndActiveTrue(11L)).thenReturn(Optional.of(topic));
-        when(subjectRepository.findByIdAndActiveTrue(3L)).thenReturn(Optional.of(subject));
+        when(topicRepository.findBySubjectIdInAndActiveTrueOrderBySubjectIdAscDisplayOrderAsc(List.of(3L)))
+                .thenReturn(List.of(topic));
         when(topicProgressRepository.findByUserIdAndTopicId(7L, 11L)).thenReturn(Optional.empty());
         when(learningResourceRepository.findByTopicIdOrderByDisplayOrderAsc(11L)).thenReturn(List.of());
 
@@ -172,6 +173,58 @@ class ClassroomLearningContinuityTest {
         assertThat(result.topics().get(1).completed()).isFalse();
         verify(topicProgressRepository).findByUserIdAndTopicIdIn(7L, List.of(11L, 12L));
         verify(topicProgressRepository, never()).findByUserIdAndTopicId(anyLong(), anyLong());
+    }
+
+
+    @Test
+    void recommendationPrioritizesFirstIncompleteTopicInWeakSubject() {
+        ClassroomRecommendationService service = new ClassroomRecommendationService(
+                subjectRepository, topicRepository, topicProgressRepository, profileRepository);
+        Subject dataStructures = subject(3L, "Data Structures");
+        Subject databases = subject(4L, "Database Systems");
+        Topic dsTopic = topic(11L, 3L, "Binary Search");
+        Topic dbTopic = topic(21L, 4L, "SQL Joins");
+        StudentProfile profile = new StudentProfile();
+        profile.setWeakSubjects(List.of("database"));
+
+        when(subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc())
+                .thenReturn(List.of(dataStructures, databases));
+        when(topicRepository.findBySubjectIdInAndActiveTrueOrderBySubjectIdAscDisplayOrderAsc(List.of(3L, 4L)))
+                .thenReturn(List.of(dsTopic, dbTopic));
+        when(topicProgressRepository.findCompletedActiveTopicIdsByUserId(7L)).thenReturn(List.of());
+        when(topicProgressRepository
+                .findFirstByUserIdAndCompletedFalseAndLastAccessedAtIsNotNullOrderByLastAccessedAtDesc(7L))
+                .thenReturn(Optional.empty());
+        when(profileRepository.findByUserId(7L)).thenReturn(Optional.of(profile));
+
+        var recommendation = service.getNextRecommendedTopic(7L);
+
+        assertThat(recommendation.topicId()).isEqualTo(21L);
+        assertThat(recommendation.subjectName()).isEqualTo("Database Systems");
+        assertThat(recommendation.reason()).contains("weak subject");
+        verify(topicRepository).findBySubjectIdInAndActiveTrueOrderBySubjectIdAscDisplayOrderAsc(List.of(3L, 4L));
+    }
+
+    @Test
+    void recommendationReturnsAllCaughtUpWhenEveryTopicIsCompleted() {
+        ClassroomRecommendationService service = new ClassroomRecommendationService(
+                subjectRepository, topicRepository, topicProgressRepository, profileRepository);
+        Subject subject = subject(3L, "Data Structures");
+        Topic topic = topic(11L, 3L, "Binary Search");
+
+        when(subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc()).thenReturn(List.of(subject));
+        when(topicRepository.findBySubjectIdInAndActiveTrueOrderBySubjectIdAscDisplayOrderAsc(List.of(3L)))
+                .thenReturn(List.of(topic));
+        when(topicProgressRepository.findCompletedActiveTopicIdsByUserId(7L)).thenReturn(List.of(11L));
+        when(topicProgressRepository
+                .findFirstByUserIdAndCompletedFalseAndLastAccessedAtIsNotNullOrderByLastAccessedAtDesc(7L))
+                .thenReturn(Optional.empty());
+
+        var recommendation = service.getNextRecommendedTopic(7L);
+
+        assertThat(recommendation.topicId()).isNull();
+        assertThat(recommendation.reason()).contains("completed every available topic");
+        verifyNoInteractions(profileRepository);
     }
 
     private Topic topic(Long id, Long subjectId, String title) {
