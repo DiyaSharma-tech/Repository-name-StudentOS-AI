@@ -348,7 +348,8 @@ public class CommunityService {
 
     @Transactional
     public void like(Long userId, Long id) {
-        requirePost(id);
+        CommunityPost post = requirePost(id);
+        if (!postVisible(userId, post)) throw forbidden();
         if (!likes.existsByPostIdAndUserId(id, userId)) {
             PostLike l = new PostLike();
             l.setPostId(id);
@@ -364,7 +365,8 @@ public class CommunityService {
 
     @Transactional
     public void savePost(Long userId, Long id) {
-        requirePost(id);
+        CommunityPost post = requirePost(id);
+        if (!postVisible(userId, post)) throw forbidden();
         if (!savedPosts.existsByUserIdAndPostId(userId, id)) {
             SavedPost s = new SavedPost();
             s.setUserId(userId);
@@ -428,7 +430,8 @@ public class CommunityService {
 
     @Transactional(readOnly = true)
     public Page<CommentDTO> getComments(Long userId, Long postId, int page, int size) {
-        requirePost(postId);
+        CommunityPost post = requirePost(postId);
+        if (!postVisible(userId, post)) throw forbidden();
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(Math.max(1, size), 50));
         return comments.findByPostIdAndParentCommentIdIsNullAndDeletedAtIsNullOrderByCreatedAtAsc(postId, pageable)
                 .map(c -> toCommentDtoWithReplies(userId, c));
@@ -439,6 +442,8 @@ public class CommunityService {
         PostComment c = comments.findById(commentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Comment not found"));
         if (!c.getUserId().equals(userId)) throw forbidden();
+        CommunityPost post = requirePost(c.getPostId());
+        if (!postVisible(userId, post)) throw forbidden();
         c.setContent(validateContent(content, 2000));
         return toCommentDto(userId, comments.save(c));
     }
