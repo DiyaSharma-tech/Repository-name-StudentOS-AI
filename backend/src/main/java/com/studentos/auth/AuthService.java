@@ -21,6 +21,7 @@ public class AuthService {
     private final EmailService emailService;
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
+    private final boolean passwordResetEnabled;
 
     private final long refreshExpirationDays;
 
@@ -31,6 +32,7 @@ public class AuthService {
                        EmailService emailService,
                        JwtService jwtService,
                        PasswordEncoder passwordEncoder,
+                       @Value("${auth.password-reset.enabled:false}") boolean passwordResetEnabled,
                        @Value("${jwt.refresh-expiration-days:7}") long refreshExpirationDays) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
@@ -39,6 +41,7 @@ public class AuthService {
         this.emailService = emailService;
         this.jwtService = jwtService;
         this.passwordEncoder = passwordEncoder;
+        this.passwordResetEnabled = passwordResetEnabled;
         this.refreshExpirationDays = refreshExpirationDays;
     }
 
@@ -134,7 +137,7 @@ public class AuthService {
 
     @Transactional
     public String forgotPassword(String identifier) {
-        if (identifier == null || identifier.isBlank()) {
+        if (!passwordResetEnabled || identifier == null || identifier.isBlank()) {
             return "If the account exists, password reset instructions have been generated.";
         }
         String idStr = identifier.trim();
