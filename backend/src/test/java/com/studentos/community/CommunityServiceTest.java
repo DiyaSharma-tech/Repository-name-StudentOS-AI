@@ -174,6 +174,23 @@ class CommunityServiceTest {
     }
 
     @Test
+    void blockedParticipantCannotReadOrSendMessagesInExistingConversation() {
+        Long conversationId = 77L;
+        when(conversationMembers.findByConversationId(conversationId))
+                .thenReturn(List.of(new ConversationMember(conversationId, 20L),
+                        new ConversationMember(conversationId, 10L)));
+        when(blocked.existsByBlockerIdAndBlockedId(10L, 20L)).thenReturn(true);
+
+        assertThrows(ApiException.class,
+                () -> service.conversationMessages(20L, conversationId, 0, 20));
+        assertThrows(ApiException.class,
+                () -> service.sendMessage(20L, conversationId, "Still trying to message"));
+
+        verify(messages, never()).findByConversationIdOrderBySentAtDesc(anyLong(), any());
+        verify(messages, never()).save(any(Message.class));
+    }
+
+    @Test
     void preventUnauthorizedUserFromDeletingOthersPost() {
         Long authorId = 10L;
         Long maliciousUserId = 99L;
