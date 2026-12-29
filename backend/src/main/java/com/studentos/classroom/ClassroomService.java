@@ -39,10 +39,18 @@ public class ClassroomService {
     @Transactional(readOnly = true)
     public List<SubjectSummaryDTO> getSubjects(Long userId) {
         List<Subject> subjects = subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc();
+        if (subjects.isEmpty()) {
+            return List.of();
+        }
+        List<Long> subjectIds = subjects.stream().map(Subject::getId).toList();
+        Map<Long, Long> topicCounts = topicRepository.findActiveTopicCountsBySubjectIds(subjectIds).stream()
+                .collect(Collectors.toMap(
+                        row -> ((Number) row[0]).longValue(),
+                        row -> ((Number) row[1]).longValue()));
         Map<Long, Long> completedPerSubject = completedPerSubject(userId);
         return subjects.stream()
                 .map(subject -> {
-                    long total = topicRepository.countBySubjectIdAndActiveTrue(subject.getId());
+                    long total = topicCounts.getOrDefault(subject.getId(), 0L);
                     long completed = Math.min(completedPerSubject.getOrDefault(subject.getId(), 0L), total);
                     return new SubjectSummaryDTO(
                             subject.getId(), subject.getName(), subject.getCode(), subject.getDescription(),
