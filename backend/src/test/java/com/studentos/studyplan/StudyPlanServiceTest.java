@@ -81,10 +81,11 @@ class StudyPlanServiceTest {
         recentlyOpened.setEstimatedMinutes(30);
         recentlyOpened.setDisplayOrder(2);
         recentlyOpened = topicRepository.save(recentlyOpened);
+        Long recentlyOpenedId = recentlyOpened.getId();
 
         TopicProgress progress = new TopicProgress();
         progress.setUserId(userId);
-        progress.setTopicId(recentlyOpened.getId());
+        progress.setTopicId(recentlyOpenedId);
         progress.setStartedAt(LocalDateTime.now().minusMinutes(20));
         progress.setLastAccessedAt(LocalDateTime.now().minusMinutes(2));
         topicProgressRepository.save(progress);
@@ -94,7 +95,7 @@ class StudyPlanServiceTest {
         assertTrue(plan.tasks().stream().anyMatch(task ->
                 task.type() == StudyTask.Type.LEARNING
                         && task.title().equals("Recently opened topic")
-                        && task.actionUrl().equals("/topic.html?id=" + recentlyOpened.getId())));
+                        && task.actionUrl().equals("/topic.html?id=" + recentlyOpenedId)));
     }
 
     @Test
