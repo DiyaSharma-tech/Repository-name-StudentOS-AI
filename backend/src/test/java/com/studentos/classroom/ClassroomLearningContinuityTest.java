@@ -207,6 +207,31 @@ class ClassroomLearningContinuityTest {
     }
 
     @Test
+    void recommendationHandlesNullSubjectDescriptionAndNullWeakSubjectEntries() {
+        ClassroomRecommendationService service = new ClassroomRecommendationService(
+                subjectRepository, topicRepository, topicProgressRepository, profileRepository);
+        Subject databases = subject(4L, "Database Systems");
+        databases.setDescription(null);
+        Topic dbTopic = topic(21L, 4L, "SQL Joins");
+        StudentProfile profile = new StudentProfile();
+        profile.setWeakSubjects(java.util.Arrays.asList(null, "database"));
+
+        when(subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc()).thenReturn(List.of(databases));
+        when(topicRepository.findBySubjectIdInAndActiveTrueOrderBySubjectIdAscDisplayOrderAsc(List.of(4L)))
+                .thenReturn(List.of(dbTopic));
+        when(topicProgressRepository.findCompletedActiveTopicIdsByUserId(7L)).thenReturn(List.of());
+        when(topicProgressRepository
+                .findFirstByUserIdAndCompletedFalseAndLastAccessedAtIsNotNullOrderByLastAccessedAtDesc(7L))
+                .thenReturn(Optional.empty());
+        when(profileRepository.findByUserId(7L)).thenReturn(Optional.of(profile));
+
+        var recommendation = service.getNextRecommendedTopic(7L);
+
+        assertThat(recommendation.topicId()).isEqualTo(21L);
+        assertThat(recommendation.reason()).contains("weak subject");
+    }
+
+    @Test
     void recommendationReturnsAllCaughtUpWhenEveryTopicIsCompleted() {
         ClassroomRecommendationService service = new ClassroomRecommendationService(
                 subjectRepository, topicRepository, topicProgressRepository, profileRepository);
