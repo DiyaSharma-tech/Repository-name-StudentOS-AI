@@ -137,6 +137,33 @@ class CommunityServiceTest {
     }
 
     @Test
+    void privatePostIsVisibleOnlyToItsAuthor() {
+        CommunityPost post = new CommunityPost();
+        post.setUserId(10L);
+        post.setVisibility(CommunityPost.Visibility.PRIVATE);
+
+        assertTrue(service.postVisible(10L, post));
+        assertFalse(service.postVisible(20L, post));
+        assertFalse(service.postVisible(null, post));
+    }
+
+    @Test
+    void connectionsPostRequiresAcceptedConnection() {
+        CommunityPost post = new CommunityPost();
+        post.setUserId(10L);
+        post.setVisibility(CommunityPost.Visibility.CONNECTIONS);
+
+        when(connections.activeBetween(20L, 10L, List.of(Connection.Status.ACCEPTED)))
+                .thenReturn(List.of(new Connection()));
+        when(connections.activeBetween(30L, 10L, List.of(Connection.Status.ACCEPTED)))
+                .thenReturn(List.of());
+
+        assertTrue(service.postVisible(20L, post));
+        assertFalse(service.postVisible(30L, post));
+        assertTrue(service.postVisible(10L, post));
+    }
+
+    @Test
     void preventUnauthorizedUserFromDeletingOthersPost() {
         Long authorId = 10L;
         Long maliciousUserId = 99L;
