@@ -240,7 +240,7 @@ class ClassroomLearningContinuityTest {
         when(topicRepository.findActiveTopicCountsBySubjectIds(List.of(3L, 4L)))
                 .thenReturn(List.<Object[]>of(new Object[]{3L, 5L}, new Object[]{4L, 2L}));
         when(topicProgressRepository.findCompletedTopicCountsBySubjectId(7L))
-                .thenReturn(List.of(new Object[]{3L, 2L}));
+                .thenReturn(List.<Object[]>of(new Object[]{3L, 2L}));
 
         var summaries = service.getSubjects(7L);
 
