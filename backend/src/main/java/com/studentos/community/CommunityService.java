@@ -405,6 +405,9 @@ public class CommunityService {
         if (req.parentCommentId() != null) {
             PostComment parent = comments.findById(req.parentCommentId())
                     .orElseThrow(() -> new ResourceNotFoundException("Parent comment not found"));
+            if (!postId.equals(parent.getPostId()) || parent.getDeletedAt() != null) {
+                throw bad("Parent comment must belong to this post and be active.");
+            }
             if (parent.getParentCommentId() != null) {
                 throw bad("Replies are limited to one level.");
             }
