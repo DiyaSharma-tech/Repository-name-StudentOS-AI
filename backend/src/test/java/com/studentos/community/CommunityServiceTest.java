@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -176,6 +177,10 @@ class CommunityServiceTest {
     @Test
     void communityFeedDoesNotExposePrivatePostsToOtherMembers() {
         Community community = new Community();
+        ReflectionTestUtils.setField(community, "id", 5L);
+        community.setName("Test Community");
+        community.setCategory(Community.Category.GENERAL);
+        community.setCreatedBy(10L);
         community.setVisibility(Community.Visibility.PUBLIC);
         when(communities.findById(5L)).thenReturn(Optional.of(community));
 
