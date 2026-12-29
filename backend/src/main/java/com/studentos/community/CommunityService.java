@@ -452,6 +452,8 @@ public class CommunityService {
     public void deleteComment(Long userId, Long commentId) {
         PostComment c = comments.findById(commentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Comment not found"));
+        CommunityPost post = requirePost(c.getPostId());
+        if (!postVisible(userId, post)) throw forbidden();
         if (!c.getUserId().equals(userId)) {
             CommunityPost post = requirePost(c.getPostId());
             if (post.getCommunityId() != null) {
