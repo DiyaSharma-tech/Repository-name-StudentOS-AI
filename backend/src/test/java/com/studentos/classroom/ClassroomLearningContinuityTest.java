@@ -17,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -35,8 +36,8 @@ class ClassroomLearningContinuityTest {
         Topic topic = topic(11L, 3L, "Binary Search");
         Subject subject = subject(3L, "Data Structures");
 
-        when(topicRepository.findBySubjectIdInAndActiveTrueOrderBySubjectIdAscDisplayOrderAsc(List.of(3L)))
-                .thenReturn(List.of(topic));
+        when(topicRepository.findByIdAndActiveTrue(11L)).thenReturn(Optional.of(topic));
+        when(subjectRepository.findByIdAndActiveTrue(3L)).thenReturn(Optional.of(subject));
         when(topicProgressRepository.findByUserIdAndTopicId(7L, 11L)).thenReturn(Optional.empty());
         when(learningResourceRepository.findByTopicIdOrderByDisplayOrderAsc(11L)).thenReturn(List.of());
 
@@ -73,8 +74,8 @@ class ClassroomLearningContinuityTest {
         when(topicProgressRepository
                 .findFirstByUserIdAndCompletedFalseAndLastAccessedAtIsNotNullOrderByLastAccessedAtDesc(7L))
                 .thenReturn(Optional.of(progress));
-        when(topicRepository.findByIdAndActiveTrue(11L)).thenReturn(Optional.of(topic));
-        when(subjectRepository.findByIdAndActiveTrue(3L)).thenReturn(Optional.of(subject));
+        when(topicRepository.findBySubjectIdInAndActiveTrueOrderBySubjectIdAscDisplayOrderAsc(List.of(3L)))
+                .thenReturn(List.of(topic));
 
         var recommendation = service.getNextRecommendedTopic(7L);
 
