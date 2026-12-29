@@ -15,7 +15,7 @@ public class EmailService {
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
     private final OtpProvider otpProvider;
 
-    public EmailService(@Qualifier("developmentOtpProvider") OtpProvider otpProvider) {
+    public EmailService(OtpProvider otpProvider) {
         this.otpProvider = otpProvider;
     }
 
