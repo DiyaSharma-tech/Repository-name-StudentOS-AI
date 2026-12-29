@@ -82,6 +82,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/placement/admin/**").hasAnyRole("SUPER_ADMIN", "ADMIN", "PLACEMENT_ADMIN")
                         .requestMatchers("/api/admin/**").hasAnyRole("SUPER_ADMIN", "ADMIN", "MODERATOR", "PLACEMENT_ADMIN", "CONTENT_MODERATOR")
                         .requestMatchers(
+                                "/api/competitions/**",
+                                "/api/interview-command-center/**",
                                 "/api/student/**",
                                 "/api/profile/**",
                                 "/api/dashboard/**",
