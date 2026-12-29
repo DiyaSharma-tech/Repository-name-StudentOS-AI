@@ -288,12 +288,14 @@ public class ResumeService {
         Path uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
         try {
             Path realRoot = uploadRoot.toRealPath();
-            Path storedPath = Paths.get(file.getStoragePath()).toAbsolutePath().normalize();
-            if (!storedPath.startsWith(uploadRoot)) {
+            Path userDirectory = realRoot.resolve(String.valueOf(userId)).normalize();
+            Path realUserDirectory = userDirectory.toRealPath();
+            if (!realUserDirectory.startsWith(realRoot)) {
                 throw new ResourceNotFoundException("Resume file not found");
             }
+            Path storedPath = Paths.get(file.getStoragePath()).toAbsolutePath().normalize();
             Path realPath = storedPath.toRealPath();
-            if (!realPath.startsWith(realRoot)
+            if (!realPath.startsWith(realUserDirectory)
                     || !Files.isRegularFile(realPath, LinkOption.NOFOLLOW_LINKS)) {
                 throw new ResourceNotFoundException("Resume file not found");
             }
