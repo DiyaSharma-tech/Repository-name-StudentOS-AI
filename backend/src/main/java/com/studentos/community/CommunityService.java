@@ -641,7 +641,8 @@ public class CommunityService {
             return viewerId != null && p.getUserId().equals(viewerId);
         }
         if (p.getVisibility() == CommunityPost.Visibility.CONNECTIONS) {
-            return viewerId != null && (p.getUserId().equals(viewerId) || connected(viewerId, p.getUserId()));
+            return viewerId != null && !isBlockedEither(viewerId, p.getUserId())
+                    && (p.getUserId().equals(viewerId) || connected(viewerId, p.getUserId()));
         }
         if (p.getCommunityId() != null) {
             Community c = communities.findById(p.getCommunityId()).orElse(null);
