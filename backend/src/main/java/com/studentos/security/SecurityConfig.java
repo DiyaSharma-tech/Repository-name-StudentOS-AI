@@ -109,7 +109,8 @@ public class SecurityConfig {
                                 "/api/study-plan/**",
                                 "/api/academic/**",
                                 "/api/career/**",
-                                "/api/projects/**"
+                                "/api/projects/**",
+                                "/api/users/**"
                         ).authenticated()
                         .anyRequest().permitAll())
                 .addFilterBefore(authenticationRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
