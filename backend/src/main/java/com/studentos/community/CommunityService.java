@@ -453,7 +453,6 @@ public class CommunityService {
         PostComment c = comments.findById(commentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Comment not found"));
         if (!c.getUserId().equals(userId)) {
-            CommunityPost post = requirePost(c.getPostId());
             if (post.getCommunityId() != null) {
                 requireModeratorOrOwner(userId, post.getCommunityId());
             } else {
