@@ -165,6 +165,24 @@ class CommunityServiceTest {
 
 
     @Test
+    void blockedUsersCannotViewConnectionsOnlyPostsEvenWithAcceptedConnection() {
+        CommunityPost post = new CommunityPost();
+        post.setUserId(10L);
+        post.setVisibility(CommunityPost.Visibility.CONNECTIONS);
+
+        when(connections.activeBetween(20L, 10L, List.of(Connection.Status.ACCEPTED)))
+                .thenReturn(List.of(new Connection()));
+        when(connections.activeBetween(30L, 10L, List.of(Connection.Status.ACCEPTED)))
+                .thenReturn(List.of(new Connection()));
+        when(blocked.existsByBlockerIdAndBlockedId(20L, 10L)).thenReturn(true);
+        when(blocked.existsByBlockerIdAndBlockedId(10L, 30L)).thenReturn(true);
+
+        assertFalse(service.postVisible(20L, post));
+        assertFalse(service.postVisible(30L, post));
+        assertTrue(service.postVisible(40L, post) == false);
+    }
+
+    @Test
     void hiddenPostCannotBeLikedOrBookmarked() {
         CommunityPost post = new CommunityPost();
         post.setUserId(10L);
