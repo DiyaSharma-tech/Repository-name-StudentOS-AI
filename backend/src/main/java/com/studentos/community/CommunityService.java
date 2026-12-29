@@ -626,6 +626,13 @@ public class CommunityService {
 
     public boolean postVisible(Long viewerId, CommunityPost p) {
         if (p.getDeletedAt() != null) return false;
+
+        if (p.getVisibility() == CommunityPost.Visibility.PRIVATE) {
+            return viewerId != null && p.getUserId().equals(viewerId);
+        }
+        if (p.getVisibility() == CommunityPost.Visibility.CONNECTIONS) {
+            return viewerId != null && (p.getUserId().equals(viewerId) || connected(viewerId, p.getUserId()));
+        }
         if (p.getCommunityId() != null) {
             Community c = communities.findById(p.getCommunityId()).orElse(null);
             if (c != null && c.getVisibility() == Community.Visibility.PRIVATE) {
