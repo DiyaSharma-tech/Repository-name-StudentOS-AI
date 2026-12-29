@@ -163,6 +163,38 @@ class CommunityServiceTest {
         assertTrue(service.postVisible(10L, post));
     }
 
+
+    @Test
+    void hiddenPostCannotBeLikedOrBookmarked() {
+        CommunityPost post = new CommunityPost();
+        post.setUserId(10L);
+        post.setVisibility(CommunityPost.Visibility.PRIVATE);
+        when(posts.findById(50L)).thenReturn(Optional.of(post));
+
+        assertThrows(ApiException.class, () -> service.like(20L, 50L));
+        assertThrows(ApiException.class, () -> service.savePost(20L, 50L));
+        verify(likes, never()).save(any(PostLike.class));
+        verify(savedPosts, never()).save(any(SavedPost.class));
+    }
+
+    @Test
+    void hiddenPostCommentsCannotBeReadOrEdited() {
+        CommunityPost post = new CommunityPost();
+        post.setUserId(10L);
+        post.setVisibility(CommunityPost.Visibility.PRIVATE);
+        PostComment comment = new PostComment();
+        comment.setPostId(50L);
+        comment.setUserId(20L);
+        when(posts.findById(50L)).thenReturn(Optional.of(post));
+        when(comments.findById(70L)).thenReturn(Optional.of(comment));
+
+        assertThrows(ApiException.class, () -> service.getComments(20L, 50L, 0, 20));
+        assertThrows(ApiException.class, () -> service.editComment(20L, 70L, "Edited"));
+        assertThrows(ApiException.class, () -> service.deleteComment(20L, 70L));
+        verify(comments, never()).findByPostIdAndParentCommentIdIsNullAndDeletedAtIsNullOrderByCreatedAtAsc(eq(50L), any());
+        verify(comments, never()).save(any(PostComment.class));
+    }
+
     @Test
     void preventUnauthorizedUserFromDeletingOthersPost() {
         Long authorId = 10L;
