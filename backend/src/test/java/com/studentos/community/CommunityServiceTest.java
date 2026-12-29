@@ -190,6 +190,7 @@ class CommunityServiceTest {
 
         assertThrows(ApiException.class, () -> service.getComments(20L, 50L, 0, 20));
         assertThrows(ApiException.class, () -> service.editComment(20L, 70L, "Edited"));
+        assertThrows(ApiException.class, () -> service.deleteComment(20L, 70L));
         verify(comments, never()).findByPostIdAndParentCommentIdIsNullAndDeletedAtIsNullOrderByCreatedAtAsc(eq(50L), any());
         verify(comments, never()).save(any(PostComment.class));
     }
