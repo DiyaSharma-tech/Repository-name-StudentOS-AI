@@ -11,6 +11,8 @@ public interface TopicProgressRepository extends JpaRepository<TopicProgress, Lo
 
     Optional<TopicProgress> findByUserIdAndTopicId(Long userId, Long topicId);
 
+    Optional<TopicProgress> findFirstByUserIdAndCompletedFalseAndLastAccessedAtIsNotNullOrderByLastAccessedAtDesc(Long userId);
+
     boolean existsByUserIdAndTopicId(Long userId, Long topicId);
 
     long countByUserIdAndCompletedTrue(Long userId);
