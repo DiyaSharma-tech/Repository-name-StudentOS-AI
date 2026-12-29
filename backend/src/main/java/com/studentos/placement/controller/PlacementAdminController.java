@@ -20,6 +20,7 @@ import com.studentos.placement.entity.PlacementOffer;
 import com.studentos.placement.entity.PlacementApplication;
 import com.studentos.security.UserPrincipal;
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,16 +34,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/**
- * Placement office / admin workflows (sections 25-34, 53, 65-66).
- *
- * The security config gates the whole /api/admin/** tree to ADMIN. These
- * are the ONLY endpoints that can move an application through the workflow
- * (shortlist, assessment, interview, selected, offer, rejection) or manage
- * drives. Students never reach this surface.
- */
+/** Placement-office workflows restricted to placement administrators. */
 @RestController
 @RequestMapping("/api/admin/placement")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'PLACEMENT_ADMIN')")
 public class PlacementAdminController {
 
     private final PlacementAdminService adminService;
