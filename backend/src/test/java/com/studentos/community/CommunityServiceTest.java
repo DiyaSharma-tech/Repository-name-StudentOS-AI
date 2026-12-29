@@ -164,6 +164,19 @@ class CommunityServiceTest {
     }
 
     @Test
+    void blockedUsersCannotViewConnectionsPostDespiteAcceptedConnection() {
+        CommunityPost post = new CommunityPost();
+        post.setUserId(10L);
+        post.setVisibility(CommunityPost.Visibility.CONNECTIONS);
+
+        when(blocked.existsByBlockerIdAndBlockedId(20L, 10L)).thenReturn(true);
+        when(connections.activeBetween(20L, 10L, List.of(Connection.Status.ACCEPTED)))
+                .thenReturn(List.of(new Connection()));
+
+        assertFalse(service.postVisible(20L, post));
+    }
+
+    @Test
     void preventUnauthorizedUserFromDeletingOthersPost() {
         Long authorId = 10L;
         Long maliciousUserId = 99L;
