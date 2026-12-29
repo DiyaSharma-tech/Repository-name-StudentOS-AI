@@ -174,6 +174,35 @@ class AuthServiceTest {
     }
 
     @Test
+    @Test
+    void refreshUsesLockedLookupBeforeRotatingToken() {
+        User user = new User();
+        user.setId(42L);
+        user.setName("Student");
+        user.setEmail("student@test.com");
+        user.setRole(User.Role.STUDENT);
+        user.setStatus(User.Status.ACTIVE);
+        user.setActive(true);
+
+        RefreshToken existing = new RefreshToken();
+        existing.setUser(user);
+        existing.setTokenHash(JwtService.sha256Hex("old-refresh"));
+        existing.setExpiresAt(LocalDateTime.now().plusDays(1));
+
+        when(refreshTokenRepository.findByTokenHashForUpdate(JwtService.sha256Hex("old-refresh")))
+                .thenReturn(Optional.of(existing));
+        when(jwtService.generateAccessToken(user)).thenReturn("new-access");
+        when(jwtService.generateRefreshTokenValue()).thenReturn("new-refresh");
+        when(jwtService.getExpirationMs()).thenReturn(900_000L);
+
+        AuthService.LoginResult result = authService.refresh("old-refresh");
+
+        assertEquals("new-refresh", result.refreshTokenValue());
+        assertNotNull(existing.getRevokedAt());
+        verify(refreshTokenRepository).findByTokenHashForUpdate(JwtService.sha256Hex("old-refresh"));
+        verify(refreshTokenRepository, times(2)).save(any(RefreshToken.class));
+    }
+
     void testDeactivateAccount() {
         User user = new User();
         user.setId(5L);
