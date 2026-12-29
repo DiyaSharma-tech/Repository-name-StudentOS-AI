@@ -195,6 +195,25 @@ class CommunityServiceTest {
         verify(comments, never()).save(any(PostComment.class));
     }
 
+
+    @Test
+    void hiddenQuestionAnswersCannotBeReadOrChangedByAnswerAuthor() {
+        CommunityPost question = new CommunityPost();
+        question.setUserId(10L);
+        question.setVisibility(CommunityPost.Visibility.PRIVATE);
+        PostAnswer answer = new PostAnswer();
+        answer.setPostId(50L);
+        answer.setUserId(20L);
+        when(posts.findById(50L)).thenReturn(Optional.of(question));
+        when(answers.findById(80L)).thenReturn(Optional.of(answer));
+
+        assertThrows(ApiException.class, () -> service.getAnswers(20L, 50L));
+        assertThrows(ApiException.class, () -> service.editAnswer(20L, 80L, "Edited answer"));
+        assertThrows(ApiException.class, () -> service.deleteAnswer(20L, 80L));
+        assertThrows(ApiException.class, () -> service.acceptAnswer(20L, 80L));
+        verify(answers, never()).save(any(PostAnswer.class));
+    }
+
     @Test
     void preventUnauthorizedUserFromDeletingOthersPost() {
         Long authorId = 10L;

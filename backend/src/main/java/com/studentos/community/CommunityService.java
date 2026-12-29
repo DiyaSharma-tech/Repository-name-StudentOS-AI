@@ -496,7 +496,8 @@ public class CommunityService {
 
     @Transactional(readOnly = true)
     public List<AnswerDTO> getAnswers(Long userId, Long questionId) {
-        requirePost(questionId);
+        CommunityPost question = requirePost(questionId);
+        if (!postVisible(userId, question)) throw forbidden();
         return answers.findByPostIdAndDeletedAtIsNullOrderByIsAcceptedDescCreatedAtAsc(questionId).stream()
                 .map(a -> toAnswerDto(userId, a)).toList();
     }
@@ -506,6 +507,8 @@ public class CommunityService {
         PostAnswer a = answers.findById(answerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Answer not found"));
         if (!a.getUserId().equals(userId)) throw forbidden();
+        CommunityPost question = requirePost(a.getPostId());
+        if (!postVisible(userId, question)) throw forbidden();
         a.setContent(validateContent(content, 10000));
         return toAnswerDto(userId, answers.save(a));
     }
@@ -515,6 +518,8 @@ public class CommunityService {
         PostAnswer a = answers.findById(answerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Answer not found"));
         if (!a.getUserId().equals(userId)) throw forbidden();
+        CommunityPost question = requirePost(a.getPostId());
+        if (!postVisible(userId, question)) throw forbidden();
         a.setDeletedAt(LocalDateTime.now());
         answers.save(a);
     }
@@ -524,6 +529,7 @@ public class CommunityService {
         PostAnswer a = answers.findById(answerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Answer not found"));
         CommunityPost question = requirePost(a.getPostId());
+        if (!postVisible(userId, question)) throw forbidden();
         if (!question.getUserId().equals(userId)) {
             if (question.getCommunityId() != null) {
                 requireModeratorOrOwner(userId, question.getCommunityId());
