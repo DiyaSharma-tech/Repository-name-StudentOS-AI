@@ -142,6 +142,36 @@ class ClassroomLearningContinuityTest {
                 .hasMessageContaining("Topic not found");
     }
 
+    @Test
+    void subjectDetailLoadsAllStudentProgressInOneBulkLookup() {
+        ClassroomService service = new ClassroomService(
+                subjectRepository, topicRepository, topicProgressRepository, learningResourceRepository);
+        Subject subject = subject(3L, "Data Structures");
+        Topic completedTopic = topic(11L, 3L, "Binary Search");
+        Topic nextTopic = topic(12L, 3L, "Trees");
+        TopicProgress completed = new TopicProgress();
+        completed.setUserId(7L);
+        completed.setTopicId(11L);
+        completed.setCompleted(true);
+        completed.setProgressPercentage(100);
+
+        when(subjectRepository.findByIdAndActiveTrue(3L)).thenReturn(Optional.of(subject));
+        when(topicRepository.findBySubjectIdAndActiveTrueOrderByDisplayOrderAsc(3L))
+                .thenReturn(List.of(completedTopic, nextTopic));
+        when(topicProgressRepository.findByUserIdAndTopicIdIn(7L, List.of(11L, 12L)))
+                .thenReturn(List.of(completed));
+
+        var result = service.getSubject(7L, 3L);
+
+        assertThat(result.completedTopics()).isEqualTo(1);
+        assertThat(result.totalTopics()).isEqualTo(2);
+        assertThat(result.topics()).hasSize(2);
+        assertThat(result.topics().get(0).completed()).isTrue();
+        assertThat(result.topics().get(1).completed()).isFalse();
+        verify(topicProgressRepository).findByUserIdAndTopicIdIn(7L, List.of(11L, 12L));
+        verify(topicProgressRepository, never()).findByUserIdAndTopicId(anyLong(), anyLong());
+    }
+
     private Topic topic(Long id, Long subjectId, String title) {
         Topic topic = new Topic();
         topic.setId(id);
