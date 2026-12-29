@@ -106,6 +106,33 @@ class ProgressServiceTest {
                 achievementService, eventNotificationService);
     }
 
+
+    @Test
+    void progressMapUsesOneUserScopedBulkLookup() {
+        TopicProgress first = new TopicProgress();
+        first.setUserId(7L);
+        first.setTopicId(11L);
+        TopicProgress second = new TopicProgress();
+        second.setUserId(7L);
+        second.setTopicId(12L);
+        when(topicProgressRepository.findByUserIdAndTopicIdIn(7L, java.util.List.of(11L, 12L)))
+                .thenReturn(java.util.List.of(first, second));
+
+        var result = service().getProgressMapForTopics(7L, java.util.List.of(11L, 12L));
+
+        assertThat(result).containsOnlyKeys(11L, 12L);
+        assertThat(result.get(11L)).isSameAs(first);
+        assertThat(result.get(12L)).isSameAs(second);
+        verify(topicProgressRepository).findByUserIdAndTopicIdIn(7L, java.util.List.of(11L, 12L));
+        verify(topicProgressRepository, never()).findByUserIdAndTopicId(anyLong(), anyLong());
+    }
+
+    @Test
+    void emptyProgressMapDoesNotQueryRepository() {
+        assertThat(service().getProgressMapForTopics(7L, java.util.List.of())).isEmpty();
+        verifyNoInteractions(topicProgressRepository);
+    }
+
     private Topic topic(Long id) {
         Topic topic = new Topic();
         topic.setId(id);
