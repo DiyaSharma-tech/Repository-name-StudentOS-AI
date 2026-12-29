@@ -127,7 +127,7 @@ public class OtpService {
 
     @Transactional
     public Long verifyEmailLoginOtp(String email, String code) {
-        User user = requireByEmail(email);
+        User user = lockUserForOtpVerification(requireByEmail(email).getId());
         EmailOtp otp = emailOtpRepository.findTopByUserIdOrderByCreatedAtDesc(user.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "No OTP request found for this email"));
         validateOtp(otp.getVerifiedAt(), otp.getAttemptCount(), otp.getExpiresAt(), otp.getOtpHash(), code, otp);
@@ -142,7 +142,7 @@ public class OtpService {
 
     @Transactional
     public Long verifyLoginOtp(String phone, String code) {
-        User user = requireByPhone(phone);
+        User user = lockUserForOtpVerification(requireByPhone(phone).getId());
         PhoneOtp otp = phoneOtpRepository.findTopByUserIdOrderByCreatedAtDesc(user.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "No OTP request found for this phone number"));
         validateOtp(otp.getVerifiedAt(), otp.getAttemptCount(), otp.getExpiresAt(), otp.getOtpHash(), code, otp);
