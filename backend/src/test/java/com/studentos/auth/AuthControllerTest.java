@@ -33,7 +33,7 @@ class AuthControllerTest {
 
     @BeforeEach
     void setUp() {
-        controller = new AuthController(authService, otpService, false, "Lax", 7);
+        controller = new AuthController(authService, otpService, false, "Lax", 7, "http://localhost:3000,http://127.0.0.1:3000");
         principal = new UserPrincipal(1L, "Test Student", "student@test.com", "ROLE_STUDENT");
     }
 
@@ -61,6 +61,44 @@ class AuthControllerTest {
         assertNotNull(resp);
         assertEquals(HttpStatus.OK, resp.getStatusCode());
         assertEquals("token123", resp.getBody().data().accessToken());
+    }
+
+    @Test
+    void refreshRejectsUntrustedBrowserOriginBeforeUsingCookie() {
+        when(request.getHeader("Origin")).thenReturn("https://attacker.example");
+
+        assertThrows(com.studentos.common.ApiException.class,
+                () -> controller.refresh(request, response));
+
+        verify(authService, never()).refresh(anyString());
+    }
+
+    @Test
+    void logoutRejectsUntrustedBrowserOriginBeforeRevokingSession() {
+        when(request.getHeader("Origin")).thenReturn("https://attacker.example");
+
+        assertThrows(com.studentos.common.ApiException.class,
+                () -> controller.logout(request, response));
+
+        verify(authService, never()).logout(any());
+    }
+
+    @Test
+    void refreshAllowsConfiguredBrowserOrigin() {
+        when(request.getHeader("Origin")).thenReturn("http://localhost:3000");
+        when(authService.getRefreshCookieName()).thenReturn("refresh_token");
+        when(request.getCookies()).thenReturn(new jakarta.servlet.http.Cookie[]{
+                new jakarta.servlet.http.Cookie("refresh_token", "refresh-value")
+        });
+        AuthResponse authRes = new AuthResponse("access", "Bearer", 900L,
+                new UserResponse(1L, "Test Student", "student@test.com", "9876543210", "STUDENT", true, true));
+        when(authService.refresh("refresh-value"))
+                .thenReturn(new AuthService.LoginResult(authRes, "rotated-refresh"));
+
+        ResponseEntity<ApiResponse<AuthResponse>> resp = controller.refresh(request, response);
+
+        assertEquals(HttpStatus.OK, resp.getStatusCode());
+        verify(authService).refresh("refresh-value");
     }
 
     @Test
