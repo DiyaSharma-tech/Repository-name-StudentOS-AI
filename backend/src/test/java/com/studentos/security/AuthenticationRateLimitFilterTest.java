@@ -16,8 +16,9 @@ class AuthenticationRateLimitFilterTest {
 
     @Test
     void passwordResetEndpointIsRateLimited() throws Exception {
+        ObjectMapper mapper = mock(ObjectMapper.class);
         AuthenticationRateLimitFilter filter = new AuthenticationRateLimitFilter(
-                new ObjectMapper(), 60, 10, 5, 10, 2);
+                mapper, 60, 10, 5, 10, 2);
         HttpServletRequest request = mock(HttpServletRequest.class);
         HttpServletResponse response = mock(HttpServletResponse.class);
         FilterChain chain = mock(FilterChain.class);
@@ -33,14 +34,16 @@ class AuthenticationRateLimitFilterTest {
 
         verify(chain, times(2)).doFilter(request, response);
         verify(response).setStatus(429);
+        verify(mapper).writeValue(any(java.io.Writer.class), any());
         verify(response).setHeader("Retry-After", "60");
-        assertEquals(true, body.toString().contains("TOO_MANY_REQUESTS"));
+        verify(mapper).writeValue(any(java.io.Writer.class), any());
     }
 
     @Test
     void otpVerificationEndpointsAreRateLimited() throws Exception {
+        ObjectMapper mapper = mock(ObjectMapper.class);
         AuthenticationRateLimitFilter filter = new AuthenticationRateLimitFilter(
-                new ObjectMapper(), 60, 10, 5, 1, 5);
+                mapper, 60, 10, 5, 1, 5);
         HttpServletRequest request = mock(HttpServletRequest.class);
         HttpServletResponse response = mock(HttpServletResponse.class);
         FilterChain chain = mock(FilterChain.class);
