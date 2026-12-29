@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * Write + aggregate side of classroom progress. Topic completion is a single
@@ -113,10 +112,10 @@ public class ProgressService {
 
     @Transactional(readOnly = true)
     public Map<Long, TopicProgress> getProgressMapForTopics(Long userId, List<Long> topicIds) {
-        return topicIds.stream()
-                .map(id -> topicProgressRepository.findByUserIdAndTopicId(userId, id))
-                .filter(java.util.Optional::isPresent)
-                .map(java.util.Optional::get)
+        if (topicIds == null || topicIds.isEmpty()) {
+            return Map.of();
+        }
+        return topicProgressRepository.findByUserIdAndTopicIdIn(userId, topicIds).stream()
                 .collect(Collectors.toMap(TopicProgress::getTopicId, p -> p));
     }
 
