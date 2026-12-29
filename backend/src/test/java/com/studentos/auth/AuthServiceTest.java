@@ -35,7 +35,7 @@ class AuthServiceTest {
     void setUp() {
         authService = new AuthService(
                 userRepository, refreshTokenRepository, passwordResetTokenRepository,
-                otpService, emailService, jwtService, passwordEncoder, 7
+                otpService, emailService, jwtService, passwordEncoder, true, 7
         );
     }
 
@@ -175,6 +175,21 @@ class AuthServiceTest {
 
         assertEquals("If the account exists, password reset instructions have been generated.", response);
         verifyNoInteractions(emailService);
+        verify(passwordResetTokenRepository, never()).save(any(PasswordResetToken.class));
+    }
+
+
+    @Test
+    void forgotPasswordDoesNotIssueTokensWhenResetDeliveryIsDisabled() {
+        AuthService disabledService = new AuthService(
+                userRepository, refreshTokenRepository, passwordResetTokenRepository,
+                otpService, emailService, jwtService, passwordEncoder, false, 7
+        );
+
+        String response = disabledService.forgotPassword("user@test.com");
+
+        assertEquals("If the account exists, password reset instructions have been generated.", response);
+        verifyNoInteractions(userRepository, emailService);
         verify(passwordResetTokenRepository, never()).save(any(PasswordResetToken.class));
     }
 
