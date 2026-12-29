@@ -133,6 +133,41 @@ class ProgressServiceTest {
         verifyNoInteractions(topicProgressRepository);
     }
 
+
+    @Test
+    void overallProgressUsesBulkTopicAndCompletionCounts() {
+        when(subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc())
+                .thenReturn(java.util.List.of(subject(3L, "Data Structures"), subject(4L, "Databases")));
+        when(topicRepository.findActiveTopicCountsBySubjectIds(java.util.List.of(3L, 4L)))
+                .thenReturn(java.util.List.<Object[]>of(new Object[]{3L, 5L}, new Object[]{4L, 2L}));
+        when(topicProgressRepository.findCompletedTopicCountsBySubjectId(7L))
+                .thenReturn(java.util.List.<Object[]>of(new Object[]{3L, 2L}, new Object[]{4L, 1L}));
+
+        var result = service().getOverallProgress(7L);
+
+        assertThat(result.totalTopics()).isEqualTo(7L);
+        assertThat(result.completedTopics()).isEqualTo(3L);
+        assertThat(result.overallProgress()).isEqualTo(43);
+        assertThat(result.subjects()).hasSize(2);
+        verify(topicRepository).findActiveTopicCountsBySubjectIds(java.util.List.of(3L, 4L));
+        verify(topicProgressRepository).findCompletedTopicCountsBySubjectId(7L);
+        verify(topicRepository, never()).countBySubjectIdAndActiveTrue(anyLong());
+        verify(topicProgressRepository, never()).countCompletedByUserInSubject(anyLong(), anyLong());
+    }
+
+    @Test
+    void overallProgressWithNoActiveSubjectsDoesNotQueryCounts() {
+        when(subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc()).thenReturn(java.util.List.of());
+
+        var result = service().getOverallProgress(7L);
+
+        assertThat(result.totalTopics()).isZero();
+        assertThat(result.completedTopics()).isZero();
+        assertThat(result.overallProgress()).isZero();
+        assertThat(result.subjects()).isEmpty();
+        verifyNoInteractions(topicRepository, topicProgressRepository);
+    }
+
     private Topic topic(Long id) {
         Topic topic = new Topic();
         topic.setId(id);
