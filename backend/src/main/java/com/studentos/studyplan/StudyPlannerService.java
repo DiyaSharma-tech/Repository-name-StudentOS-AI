@@ -223,11 +223,11 @@ public class StudyPlannerService {
 
     private StudyPlanDtos.PlanView generateForDate(Long userId, LocalDate date, boolean regenerate, boolean notify) {
         userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        markOverdue(userId);
         StudyPreference pref = preferenceRepository.findByUserId(userId).orElseGet(this::defaultPreference);
         int available = validateDailyMinutes(pref.getDailyMinutes());
         StudyPlan plan = planRepository.findByUserIdAndPlanDate(userId, date).orElse(null);
         if (plan != null && !regenerate) {
-            markOverdue(userId);
             return toPlanView(plan, taskRepository.findByPlanIdOrderByPriorityDescIdAsc(plan.getId()));
         }
         if (plan == null) {
