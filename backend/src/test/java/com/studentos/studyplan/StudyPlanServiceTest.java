@@ -52,6 +52,32 @@ class StudyPlanServiceTest {
     }
 
     @Test
+    void plannerUsesSubjectDisplayOrderWhenBatchLoadingClassroomTopics() {
+        Long userId = seedStudent("classroom-order@studentos.com");
+        seedClassroom();
+
+        Subject earlierSubject = new Subject();
+        earlierSubject.setName("Algorithms");
+        earlierSubject.setCode("ALGO-" + System.nanoTime());
+        earlierSubject.setDescription("Algorithms");
+        earlierSubject.setDisplayOrder(0);
+        earlierSubject = subjectRepository.save(earlierSubject);
+        Topic earlierTopic = new Topic();
+        earlierTopic.setSubjectId(earlierSubject.getId());
+        earlierTopic.setTitle("Arrays First");
+        earlierTopic.setDescription("Arrays");
+        earlierTopic.setContent("Arrays");
+        earlierTopic.setEstimatedMinutes(25);
+        earlierTopic.setDisplayOrder(1);
+        topicRepository.save(earlierTopic);
+
+        StudyPlanDtos.PlanView plan = studyPlanService.generateToday(userId);
+
+        assertTrue(plan.tasks().stream().anyMatch(task -> task.title().equals("Arrays First")));
+        assertFalse(plan.tasks().stream().anyMatch(task -> task.title().equals("Java OOP")));
+    }
+
+    @Test
     void newStudentGetsOnboardingFocusedPlan() {
         Long userId = seedUser("new@studentos.com");
         seedClassroom();

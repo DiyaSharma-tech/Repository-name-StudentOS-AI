@@ -9,6 +9,8 @@ public interface TopicRepository extends JpaRepository<Topic, Long> {
 
     List<Topic> findBySubjectIdAndActiveTrueOrderByDisplayOrderAsc(Long subjectId);
 
+    List<Topic> findAllByActiveTrueOrderBySubjectIdAscDisplayOrderAsc();
+
     long countBySubjectIdAndActiveTrue(Long subjectId);
 
     Optional<Topic> findByIdAndActiveTrue(Long id);
