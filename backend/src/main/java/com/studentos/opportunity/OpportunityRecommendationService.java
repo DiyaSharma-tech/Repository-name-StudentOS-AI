@@ -68,8 +68,7 @@ public class OpportunityRecommendationService {
         for (Opportunity opportunity : pool) {
             if (opportunity.effectiveStatus(LocalDateTime.now()) != Opportunity.Status.ACTIVE) continue;
             OpportunityMatchDTO match = matchService.match(userId, opportunity);
-            String eligibility = eligibilityService.check(userId, opportunity).status();
-            candidates.add(new Candidate(opportunity, match, eligibility));
+            candidates.add(new Candidate(opportunity, match, match.eligibilityStatus()));
         }
 
         int eligibilityRank = 0;
