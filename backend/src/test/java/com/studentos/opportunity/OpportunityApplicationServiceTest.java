@@ -191,6 +191,46 @@ class OpportunityApplicationServiceTest {
     }
 
     @Test
+    void adminWithdrawalRecordsWithdrawalTimestamp() {
+        Long appId = 89L;
+        OpportunityApplication app = new OpportunityApplication();
+        app.setId(appId);
+        app.setUserId(100L);
+        app.setOpportunityId(1L);
+        app.setStatus(OpportunityApplication.Status.APPLIED);
+
+        when(applicationRepository.findById(appId)).thenReturn(Optional.of(app));
+        when(applicationRepository.save(any(OpportunityApplication.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(opportunityRepository.findById(1L)).thenReturn(Optional.empty());
+
+        UserPrincipal admin = new UserPrincipal(1L, "admin@test.com", "ROLE_ADMIN", "ADMIN");
+        service.updateStatusByAdmin(admin, appId, "WITHDRAWN", null);
+
+        assertNotNull(app.getWithdrawnAt());
+        verify(applicationRepository).save(app);
+    }
+
+    @Test
+    void adminSelectionRecordsReviewTimestamp() {
+        Long appId = 90L;
+        OpportunityApplication app = new OpportunityApplication();
+        app.setId(appId);
+        app.setUserId(100L);
+        app.setOpportunityId(1L);
+        app.setStatus(OpportunityApplication.Status.OFFERED);
+
+        when(applicationRepository.findById(appId)).thenReturn(Optional.of(app));
+        when(applicationRepository.save(any(OpportunityApplication.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(opportunityRepository.findById(1L)).thenReturn(Optional.empty());
+
+        UserPrincipal admin = new UserPrincipal(1L, "admin@test.com", "ROLE_ADMIN", "ADMIN");
+        service.updateStatusByAdmin(admin, appId, "SELECTED", null);
+
+        assertNotNull(app.getReviewedAt());
+        verify(applicationRepository).save(app);
+    }
+
+    @Test
     void adminStatusTransitionValidation() {
         Long appId = 88L;
         OpportunityApplication app = new OpportunityApplication();
