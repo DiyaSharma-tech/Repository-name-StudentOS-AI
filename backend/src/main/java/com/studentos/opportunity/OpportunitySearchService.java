@@ -325,8 +325,9 @@ public class OpportunitySearchService {
     @Transactional(readOnly = true)
     public OpportunityDTO card(Long userId, Opportunity opportunity) {
         OpportunityMatchDTO match = matchService.match(userId, opportunity);
-        String eligibility = eligibilityService.check(userId, opportunity).status();
-        return toCard(userId, opportunity, match.overallMatch(), eligibility);
+        return toCards(userId, List.of(opportunity),
+                Map.of(opportunity.getId(), match.overallMatch()),
+                Map.of(opportunity.getId(), match.eligibilityStatus())).get(0);
     }
 
     static Opportunity.Type parseType(String value) {
