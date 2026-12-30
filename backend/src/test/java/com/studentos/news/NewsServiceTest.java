@@ -1,7 +1,9 @@
 package com.studentos.news;
 
 import com.studentos.admin.AuditLogService;
+import com.studentos.common.ApiException;
 import com.studentos.common.ResourceNotFoundException;
+import org.springframework.http.HttpStatus;
 import com.studentos.news.dto.AdminNewsRequest;
 import com.studentos.news.dto.NewsDetailDTO;
 import com.studentos.news.entity.NewsArticle;
