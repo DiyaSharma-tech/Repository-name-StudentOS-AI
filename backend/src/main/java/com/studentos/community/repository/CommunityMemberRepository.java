@@ -17,5 +17,6 @@ public interface CommunityMemberRepository extends JpaRepository<CommunityMember
     Page<CommunityMember> findByCommunityIdAndStatus(Long communityId, CommunityMember.Status status, Pageable pageable);
     Page<CommunityMember> findByCommunityId(Long communityId, Pageable pageable);
     List<CommunityMember> findByUserIdAndStatus(Long userId, CommunityMember.Status status);
+    long countByUserIdAndStatus(Long userId, CommunityMember.Status status);
     List<CommunityMember> findByCommunityIdAndRole(Long communityId, CommunityMember.Role role);
 }
