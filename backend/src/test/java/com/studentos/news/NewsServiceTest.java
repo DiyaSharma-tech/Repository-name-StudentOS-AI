@@ -162,4 +162,35 @@ class NewsServiceTest {
         assertEquals("Go 1.25 Released", dto.title());
         verify(auditLogService).record(eq(admin), eq("NEWS_ARTICLE_CREATED"), eq("NEWS_ARTICLE"), eq(500L), anyString());
     }
+
+    @Test
+    void savedArticlesBulkLoadArticlesAndOnlyRelevantReadHistory() {
+        Long userId = 10L;
+        SavedNews savedOne = new SavedNews(userId, 201L);
+        SavedNews savedTwo = new SavedNews(userId, 202L);
+        org.springframework.data.domain.Page<SavedNews> page = new org.springframework.data.domain.PageImpl<>(
+                List.of(savedOne, savedTwo),
+                org.springframework.data.domain.PageRequest.of(0, 20), 2
+        );
+        NewsArticle first = new NewsArticle();
+        first.setId(201L);
+        first.setStatus(NewsArticle.Status.ACTIVE);
+        first.setTitle("First");
+        first.setCategory(NewsCategory.AI_ML);
+        NewsArticle second = new NewsArticle();
+        second.setId(202L);
+        second.setStatus(NewsArticle.Status.ACTIVE);
+        second.setTitle("Second");
+        second.setCategory(NewsCategory.AI_ML);
+        when(savedNewsRepository.findByUserIdOrderBySavedAtDesc(eq(userId), any())).thenReturn(page);
+        when(articleRepository.findAllById(List.of(201L, 202L))).thenReturn(List.of(first, second));
+        when(readHistoryRepository.findByUserIdAndNewsArticleIdIn(userId, List.of(201L, 202L))).thenReturn(List.of());
+
+        var result = newsService.listSavedArticles(userId, 0, 20);
+
+        assertEquals(2, result.getContent().size());
+        org.mockito.Mockito.verify(articleRepository).findAllById(List.of(201L, 202L));
+        org.mockito.Mockito.verify(readHistoryRepository).findByUserIdAndNewsArticleIdIn(userId, List.of(201L, 202L));
+        org.mockito.Mockito.verify(articleRepository, org.mockito.Mockito.never()).findById(any());
+    }
 }
