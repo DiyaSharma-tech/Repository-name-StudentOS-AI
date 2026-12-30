@@ -179,7 +179,7 @@ class NewsServiceTest {
         var result = newsService.getAnalytics();
 
         assertEquals(12L, result.totalArticles());
-        assertEquals(5L, result.byCategory().get(NewsCategory.AI_ML.name()));
+        assertEquals(5L, result.articlesByCategory().get(NewsCategory.AI_ML.name()));
         assertEquals(7L, result.byCategory().get(NewsCategory.CAREER.name()));
         assertEquals(0L, result.byCategory().get(NewsCategory.TECHNOLOGY.name()));
         verify(articleRepository).countArticlesGroupedByCategory();
