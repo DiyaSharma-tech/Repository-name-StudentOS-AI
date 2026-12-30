@@ -58,9 +58,18 @@ class StudyPlanServiceTest {
         milestone.setStatus(com.studentos.roadmap.RoadmapMilestone.Status.AVAILABLE);
         roadmapMilestoneRepository.save(milestone);
 
+        com.studentos.roadmap.RoadmapMilestone laterMilestone = new com.studentos.roadmap.RoadmapMilestone();
+        laterMilestone.setRoadmapId(roadmap.getId());
+        laterMilestone.setUserId(userId);
+        laterMilestone.setTitle("Deploy REST API");
+        laterMilestone.setSequence(2);
+        laterMilestone.setStatus(com.studentos.roadmap.RoadmapMilestone.Status.AVAILABLE);
+        roadmapMilestoneRepository.save(laterMilestone);
+
         StudyPlanDtos.PlanView plan = studyPlanService.generateToday(userId);
 
         assertTrue(plan.tasks().stream().anyMatch(task -> task.title().equals("Build REST API")));
+        assertTrue(plan.tasks().stream().noneMatch(task -> task.title().equals("Deploy REST API")));
     }
 
     @Test
