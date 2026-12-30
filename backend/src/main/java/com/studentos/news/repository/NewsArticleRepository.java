@@ -5,6 +5,7 @@ import com.studentos.news.entity.NewsCategory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -31,6 +32,10 @@ public interface NewsArticleRepository extends JpaRepository<NewsArticle, Long>,
 
     @Query("SELECT a FROM NewsArticle a WHERE a.status = :status AND a.publishedAt >= :since ORDER BY (a.viewCount * 1.0 + a.saveCount * 3.0 + a.shareCount * 2.0) DESC, a.publishedAt DESC")
     List<NewsArticle> findTrendingArticles(@Param("status") NewsArticle.Status status, @Param("since") LocalDateTime since, Pageable pageable);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE NewsArticle a SET a.viewCount = a.viewCount + 1 WHERE a.id = :articleId")
+    int incrementViewCount(@Param("articleId") Long articleId);
 
     long countByStatus(NewsArticle.Status status);
 
