@@ -135,6 +135,52 @@ class NewsServiceTest {
     }
 
     @Test
+    void adminArticleUpdateAllowsOmittingUnchangedTitleAndUrl() {
+        UserPrincipal admin = new UserPrincipal(1L, "admin@test.com", "ROLE_ADMIN", "ADMIN");
+        NewsArticle existing = new NewsArticle();
+        existing.setId(501L);
+        existing.setTitle("Keep this title");
+        existing.setUrl("https://example.com/original");
+        existing.setSourceName("Example");
+        existing.setCategory(NewsCategory.TECHNOLOGY);
+        existing.setPublishedAt(LocalDateTime.now());
+        existing.setFetchedAt(LocalDateTime.now());
+        existing.setStatus(NewsArticle.Status.ACTIVE);
+
+        AdminNewsRequest patch = new AdminNewsRequest(
+                null, null, null, null, null, null, null, null, null,
+                null, null, null
+        );
+        when(articleRepository.findById(501L)).thenReturn(Optional.of(existing));
+        when(articleRepository.save(any(NewsArticle.class))).thenReturn(existing);
+
+        var dto = newsService.updateArticleByAdmin(admin, 501L, patch);
+
+        assertEquals("Keep this title", dto.title());
+        assertEquals("https://example.com/original", dto.url());
+        verify(urlValidator, org.mockito.Mockito.never()).requireSafe(anyString());
+        verify(auditLogService).record(eq(admin), eq("NEWS_ARTICLE_UPDATED"), eq("NEWS_ARTICLE"), eq(501L), anyString());
+    }
+
+    @Test
+    void adminArticleCreationRejectsMissingTitleOrUrl() {
+        UserPrincipal admin = new UserPrincipal(1L, "admin@test.com", "ROLE_ADMIN", "ADMIN");
+        AdminNewsRequest missingTitle = new AdminNewsRequest(
+                null, null, null, null, "https://example.com", null, null, null, null,
+                null, null, null
+        );
+        assertThrows(com.studentos.common.ApiException.class,
+                () -> newsService.createArticleByAdmin(admin, missingTitle));
+
+        AdminNewsRequest missingUrl = new AdminNewsRequest(
+                "Valid title", null, null, null, " ", null, null, null, null,
+                null, null, null
+        );
+        assertThrows(com.studentos.common.ApiException.class,
+                () -> newsService.createArticleByAdmin(admin, missingUrl));
+    }
+
+    @Test
     void adminArticleCreationAndAuditLogging() {
         UserPrincipal admin = new UserPrincipal(1L, "admin@test.com", "ROLE_ADMIN", "ADMIN");
         AdminNewsRequest req = new AdminNewsRequest(
