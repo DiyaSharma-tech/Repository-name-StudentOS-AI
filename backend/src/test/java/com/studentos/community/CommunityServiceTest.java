@@ -72,9 +72,9 @@ class CommunityServiceTest {
         saved.setUserId(userId);
         saved.setPostId(101L);
 
-        CommunityPost deleted = new CommunityPost();
-        deleted.setId(101L);
-        deleted.setDeletedAt(LocalDateTime.now());
+        CommunityPost deleted = mock(CommunityPost.class);
+        when(deleted.getId()).thenReturn(101L);
+        when(deleted.getDeletedAt()).thenReturn(LocalDateTime.now());
 
         when(savedPosts.findByUserIdOrderBySavedAtDesc(eq(userId), any(PageRequest.class)))
                 .thenReturn(new PageImpl<>(List.of(saved)));
