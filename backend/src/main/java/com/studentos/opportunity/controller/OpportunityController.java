@@ -162,8 +162,7 @@ public class OpportunityController {
     public ApiResponse<OpportunityMatchDTO> match(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long opportunityId) {
-        Opportunity opportunity = opportunityRepository.findById(opportunityId)
-                .orElseThrow(() -> new ResourceNotFoundException("Opportunity not found"));
+        Opportunity opportunity = loadVisibleOpportunity(opportunityId);
         return ApiResponse.success(matchService.match(principal.id(), opportunity));
     }
 
@@ -178,8 +177,7 @@ public class OpportunityController {
     public ApiResponse<OpportunityEligibilityDTO> eligibility(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long opportunityId) {
-        Opportunity opportunity = opportunityRepository.findById(opportunityId)
-                .orElseThrow(() -> new ResourceNotFoundException("Opportunity not found"));
+        Opportunity opportunity = loadVisibleOpportunity(opportunityId);
         return ApiResponse.success(eligibilityService.check(principal.id(), opportunity));
     }
 
