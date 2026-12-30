@@ -72,21 +72,24 @@ public class DeadlineReminderService {
     public void run() {
         if (!enabled) return;
         LocalDate today = LocalDate.now();
+        LocalDateTime windowStart = today.atStartOfDay();
+        LocalDateTime windowEnd = today.plusDays(8).atStartOfDay();
+        Map<Long, Opportunity> opportunities = new LinkedHashMap<>();
+        opportunityRepository.findByStatusAndApplicationDeadlineBetween(
+                Opportunity.Status.ACTIVE, windowStart, windowEnd)
+                .forEach(opportunity -> opportunities.put(opportunity.getId(), opportunity));
+        if (opportunities.isEmpty()) return;
+
+        Set<Long> opportunityIds = opportunities.keySet();
         Set<ReminderTarget> targets = new LinkedHashSet<>();
-        savedOpportunityRepository.findAll().forEach(saved ->
+        savedOpportunityRepository.findByOpportunityIdIn(opportunityIds).forEach(saved ->
                 targets.add(new ReminderTarget(saved.getUserId(), saved.getOpportunityId())));
-        applicationRepository.findByStatusIn(List.of(
+        applicationRepository.findByOpportunityIdInAndStatusIn(opportunityIds, List.of(
                 OpportunityApplication.Status.INTERESTED,
                 OpportunityApplication.Status.APPLIED,
                 OpportunityApplication.Status.SHORTLISTED,
                 OpportunityApplication.Status.INTERVIEW)).forEach(application ->
                 targets.add(new ReminderTarget(application.getUserId(), application.getOpportunityId())));
-
-        Map<Long, Opportunity> opportunities = new LinkedHashMap<>();
-        Set<Long> opportunityIds = targets.stream().map(ReminderTarget::opportunityId)
-                .collect(java.util.stream.Collectors.toSet());
-        opportunityRepository.findAllById(opportunityIds)
-                .forEach(opportunity -> opportunities.put(opportunity.getId(), opportunity));
 
         int sent = 0;
         LocalDateTime now = LocalDateTime.now();
