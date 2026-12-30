@@ -1,7 +1,9 @@
 package com.studentos.news;
 
 import com.studentos.admin.AuditLogService;
+import com.studentos.common.ApiException;
 import com.studentos.common.ResourceNotFoundException;
+import org.springframework.http.HttpStatus;
 import com.studentos.news.dto.AdminNewsRequest;
 import com.studentos.news.dto.NewsDetailDTO;
 import com.studentos.news.entity.NewsArticle;
@@ -162,4 +164,44 @@ class NewsServiceTest {
         assertEquals("Go 1.25 Released", dto.title());
         verify(auditLogService).record(eq(admin), eq("NEWS_ARTICLE_CREATED"), eq("NEWS_ARTICLE"), eq(500L), anyString());
     }
+    @Test
+    void adminArticleCreationRejectsUnsafeImageUrlBeforeSaving() {
+        UserPrincipal admin = new UserPrincipal(1L, "admin@test.com", "ROLE_ADMIN", "ADMIN");
+        AdminNewsRequest req = new AdminNewsRequest(
+                "Unsafe image", "Description", "Content", "Summary",
+                "https://news.example.com/article", "javascript:alert(1)", "Example News",
+                "https://news.example.com", "Editor", NewsCategory.TECHNOLOGY,
+                LocalDateTime.now(), NewsArticle.Status.ACTIVE
+        );
+
+        when(urlValidator.requireSafe("https://news.example.com/article"))
+                .thenReturn("https://news.example.com/article");
+        when(urlValidator.requireSafe("javascript:alert(1)"))
+                .thenThrow(new ApiException(HttpStatus.BAD_REQUEST, "Invalid URL scheme"));
+
+        assertThrows(ApiException.class, () -> newsService.createArticleByAdmin(admin, req));
+        org.mockito.Mockito.verify(articleRepository, org.mockito.Mockito.never()).save(any(NewsArticle.class));
+    }
+
+    @Test
+    void adminArticleCreationValidatesSourceUrlBeforeSaving() {
+        UserPrincipal admin = new UserPrincipal(1L, "admin@test.com", "ROLE_ADMIN", "ADMIN");
+        AdminNewsRequest req = new AdminNewsRequest(
+                "Unsafe source", "Description", "Content", "Summary",
+                "https://news.example.com/article", "https://news.example.com/image.png", "Example News",
+                "file:///etc/passwd", "Editor", NewsCategory.TECHNOLOGY,
+                LocalDateTime.now(), NewsArticle.Status.ACTIVE
+        );
+
+        when(urlValidator.requireSafe("https://news.example.com/article"))
+                .thenReturn("https://news.example.com/article");
+        when(urlValidator.requireSafe("https://news.example.com/image.png"))
+                .thenReturn("https://news.example.com/image.png");
+        when(urlValidator.requireSafe("file:///etc/passwd"))
+                .thenThrow(new ApiException(HttpStatus.BAD_REQUEST, "Invalid URL scheme"));
+
+        assertThrows(ApiException.class, () -> newsService.createArticleByAdmin(admin, req));
+        org.mockito.Mockito.verify(articleRepository, org.mockito.Mockito.never()).save(any(NewsArticle.class));
+    }
+
 }
