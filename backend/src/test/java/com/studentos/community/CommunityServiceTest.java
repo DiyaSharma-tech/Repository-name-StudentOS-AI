@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -134,6 +135,83 @@ class CommunityServiceTest {
         var accepted = service.acceptAnswer(authorId, answerId);
         assertTrue(accepted.isAccepted());
         verify(notifications).notify(eq(answererId), eq("COMMUNITY_ANSWER_ACCEPTED"), anyString(), anyString(), eq(questionId));
+    }
+
+    @Test
+    void privatePostIsVisibleOnlyToItsAuthor() {
+        CommunityPost post = new CommunityPost();
+        post.setUserId(10L);
+        post.setVisibility(CommunityPost.Visibility.PRIVATE);
+
+        assertTrue(service.postVisible(10L, post));
+        assertFalse(service.postVisible(20L, post));
+        assertFalse(service.postVisible(null, post));
+    }
+
+    @Test
+    void connectionsPostRequiresAcceptedConnection() {
+        CommunityPost post = new CommunityPost();
+        post.setUserId(10L);
+        post.setVisibility(CommunityPost.Visibility.CONNECTIONS);
+
+        when(connections.activeBetween(20L, 10L, List.of(Connection.Status.ACCEPTED)))
+                .thenReturn(List.of(new Connection()));
+        when(connections.activeBetween(30L, 10L, List.of(Connection.Status.ACCEPTED)))
+                .thenReturn(List.of());
+
+        assertTrue(service.postVisible(20L, post));
+        assertFalse(service.postVisible(30L, post));
+        assertTrue(service.postVisible(10L, post));
+    }
+
+    @Test
+    void blockedUsersCannotViewConnectionsPostDespiteAcceptedConnection() {
+        CommunityPost post = new CommunityPost();
+        post.setUserId(10L);
+        post.setVisibility(CommunityPost.Visibility.CONNECTIONS);
+
+        when(blocked.existsByBlockerIdAndBlockedId(20L, 10L)).thenReturn(true);
+        assertFalse(service.postVisible(20L, post));
+    }
+
+    @Test
+    void communityFeedDoesNotExposePrivatePostsToOtherMembers() {
+        Community community = new Community();
+        ReflectionTestUtils.setField(community, "id", 5L);
+        community.setName("Test Community");
+        community.setCategory(Community.Category.GENERAL);
+        community.setCreatedBy(10L);
+        community.setVisibility(Community.Visibility.PUBLIC);
+        when(communities.findById(5L)).thenReturn(Optional.of(community));
+
+        CommunityPost privatePost = new CommunityPost();
+        privatePost.setUserId(10L);
+        privatePost.setCommunityId(5L);
+        privatePost.setVisibility(CommunityPost.Visibility.PRIVATE);
+        when(posts.findByCommunityIdAndDeletedAtIsNullOrderByCreatedAtDesc(eq(5L), any()))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(privatePost)));
+
+        var result = service.communityPosts(20L, 5L, 0, 20);
+
+        assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    void blockedParticipantCannotReadOrSendMessagesInExistingConversation() {
+        Long conversationId = 77L;
+        when(conversationMembers.findByConversationId(conversationId))
+                .thenReturn(List.of(new ConversationMember(conversationId, 20L),
+                        new ConversationMember(conversationId, 10L)));
+        when(blocked.existsByBlockerIdAndBlockedId(20L, 10L)).thenReturn(false);
+        when(blocked.existsByBlockerIdAndBlockedId(10L, 20L)).thenReturn(true);
+
+        assertThrows(ApiException.class,
+                () -> service.conversationMessages(20L, conversationId, 0, 20));
+        assertThrows(ApiException.class,
+                () -> service.sendMessage(20L, conversationId, "Still trying to message"));
+
+        verify(messages, never()).findByConversationIdOrderBySentAtDesc(anyLong(), any());
+        verify(messages, never()).save(any(Message.class));
     }
 
     @Test

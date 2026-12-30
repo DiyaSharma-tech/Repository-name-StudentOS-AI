@@ -626,6 +626,15 @@ public class CommunityService {
 
     public boolean postVisible(Long viewerId, CommunityPost p) {
         if (p.getDeletedAt() != null) return false;
+
+        if (p.getVisibility() == CommunityPost.Visibility.PRIVATE) {
+            return viewerId != null && p.getUserId().equals(viewerId);
+        }
+        if (p.getVisibility() == CommunityPost.Visibility.CONNECTIONS) {
+            if (viewerId == null) return false;
+            if (p.getUserId().equals(viewerId)) return true;
+            return !isBlockedEither(viewerId, p.getUserId()) && connected(viewerId, p.getUserId());
+        }
         if (p.getCommunityId() != null) {
             Community c = communities.findById(p.getCommunityId()).orElse(null);
             if (c != null && c.getVisibility() == Community.Visibility.PRIVATE) {
@@ -842,7 +851,17 @@ public class CommunityService {
     @Transactional(readOnly = true) public Map<String, Object> post(Long userId, Long id) { CommunityPost p = requirePost(id); if (!postVisible(userId, p)) throw forbidden(); return postDto(userId, p); }
     @Transactional(readOnly = true) public Page<Map<String, Object>> communities(Long userId, Pageable pageable) { return communities.findByStatus(Community.Status.ACTIVE, pageable).map(c -> communityDto(userId, c)); }
     @Transactional(readOnly = true) public Map<String, Object> community(Long userId, Long id) { Community c = requireCommunity(id); if (c.getVisibility() == Community.Visibility.PRIVATE && !isMember(userId, id)) throw forbidden(); return communityDto(userId, c); }
-    @Transactional(readOnly = true) public Page<Map<String, Object>> communityPosts(Long userId, Long id, int page, int size) { community(userId, id); return posts.findByCommunityIdAndDeletedAtIsNullOrderByCreatedAtDesc(id, PageRequest.of(page, Math.min(size, 50))).map(p -> postDto(userId, p)); }
+    @Transactional(readOnly = true)
+    public Page<Map<String, Object>> communityPosts(Long userId, Long id, int page, int size) {
+        community(userId, id);
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(Math.max(size, 1), 50));
+        Page<CommunityPost> postPage = posts.findByCommunityIdAndDeletedAtIsNullOrderByCreatedAtDesc(id, pageable);
+        List<Map<String, Object>> visiblePosts = postPage.getContent().stream()
+                .filter(p -> postVisible(userId, p))
+                .map(p -> postDto(userId, p))
+                .toList();
+        return new PageImpl<>(visiblePosts, pageable, postPage.getTotalElements());
+    }
     @Transactional(readOnly = true) public Page<Map<String, Object>> mentors(Long userId, Pageable pageable) { return mentorProfiles.findByActiveTrue(pageable).map(mp -> publicProfile(userId, mp.getUserId())); }
     @Transactional(readOnly = true) public Map<String, Object> mentor(Long userId, Long id) { return publicProfile(userId, id); }
     @Transactional public Map<String, Object> updateMentorshipProfile(Long userId, String headline, String bio, List<String> skills, List<String> topics, String availability, Integer maxMentees, Boolean active) {
@@ -917,7 +936,11 @@ public class CommunityService {
     }
 
     private void requireConversationMember(Long userId, Long conversationId) {
-        if (!conversationMembers.existsByConversationIdAndUserId(conversationId, userId)) throw forbidden();
+        List<ConversationMember> participants = conversationMembers.findByConversationId(conversationId);
+        if (participants.stream().noneMatch(member -> member.getUserId().equals(userId))) throw forbidden();
+        for (ConversationMember participant : participants) {
+            if (!participant.getUserId().equals(userId)) ensureNotBlocked(userId, participant.getUserId());
+        }
     }
     private long unreadMessages(Long userId) {
         return conversationMembers.findByUserId(userId).stream().mapToLong(cm -> messages.countByConversationIdAndSenderIdNotAndReadAtIsNull(cm.getConversationId(), userId)).sum();
