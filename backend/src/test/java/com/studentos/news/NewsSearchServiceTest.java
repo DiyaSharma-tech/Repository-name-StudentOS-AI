@@ -23,6 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 
 @ExtendWith(MockitoExtension.class)
 class NewsSearchServiceTest {
@@ -55,8 +57,8 @@ class NewsSearchServiceTest {
         Page<NewsArticle> page = new PageImpl<>(List.of(a));
 
         when(articleRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(page);
-        when(savedNewsRepository.findByUserId(userId)).thenReturn(List.of());
-        when(readHistoryRepository.findByUserId(userId)).thenReturn(List.of());
+        when(savedNewsRepository.findByUserIdAndNewsArticleIdIn(userId, List.of(100L))).thenReturn(List.of());
+        when(readHistoryRepository.findByUserIdAndNewsArticleIdIn(userId, List.of(100L))).thenReturn(List.of());
 
         Page<NewsArticleDTO> result = searchService.searchNews(
                 userId, "kubernetes", "CLOUD_DEVOPS", null, null, null, null, null, "latest", 0, 20
@@ -65,5 +67,9 @@ class NewsSearchServiceTest {
         assertNotNull(result);
         assertEquals(1, result.getContent().size());
         assertEquals("Kubernetes 1.32 Released", result.getContent().get(0).title());
+        verify(savedNewsRepository).findByUserIdAndNewsArticleIdIn(userId, List.of(100L));
+        verify(readHistoryRepository).findByUserIdAndNewsArticleIdIn(userId, List.of(100L));
+        verify(savedNewsRepository, never()).findByUserId(userId);
+        verify(readHistoryRepository, never()).findByUserId(userId);
     }
 }
