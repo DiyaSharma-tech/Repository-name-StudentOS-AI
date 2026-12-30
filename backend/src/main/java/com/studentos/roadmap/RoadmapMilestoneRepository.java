@@ -13,8 +13,10 @@ public interface RoadmapMilestoneRepository extends JpaRepository<RoadmapMilesto
     @Query("select m.id as milestoneId, m.title as title from RoadmapMilestone m "
             + "join Roadmap r on r.id = m.roadmapId "
             + "where r.userId = :userId and r.status = :roadmapStatus "
+            + "and r.version = (select max(r2.version) from Roadmap r2 "
+            + "where r2.userId = :userId and r2.status = :roadmapStatus) "
             + "and m.status in :milestoneStatuses "
-            + "order by r.version desc, m.sequence asc")
+            + "order by m.sequence asc")
     Optional<NextRoadmapMilestoneProjection> findNextForUser(
             @Param("userId") Long userId,
             @Param("roadmapStatus") Roadmap.Status roadmapStatus,
