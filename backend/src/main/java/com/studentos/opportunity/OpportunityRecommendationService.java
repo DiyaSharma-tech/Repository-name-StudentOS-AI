@@ -59,10 +59,11 @@ public class OpportunityRecommendationService {
                         (root, query, cb) -> cb.equal(root.get("status"), Opportunity.Status.ACTIVE),
                         PageRequest.of(0, maxScan)).getContent();
 
+        Map<Long, OpportunityMatchDTO> matches = matchService.matchAll(userId, pool);
         List<Candidate> candidates = new ArrayList<>();
         for (Opportunity opportunity : pool) {
             if (opportunity.effectiveStatus(LocalDateTime.now()) != Opportunity.Status.ACTIVE) continue;
-            OpportunityMatchDTO match = matchService.match(userId, opportunity);
+            OpportunityMatchDTO match = matches.get(opportunity.getId());
             candidates.add(new Candidate(opportunity, match, match.eligibilityStatus()));
         }
 
