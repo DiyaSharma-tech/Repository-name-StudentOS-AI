@@ -96,7 +96,8 @@ public class OpportunitySearchService {
         Map<Long, OpportunityRequirement> scanRequirements = requirementRepository
                 .findByOpportunityIdIn(pool.stream().map(Opportunity::getId).toList()).stream()
                 .collect(Collectors.toMap(OpportunityRequirement::getOpportunityId, Function.identity()));
-        Set<Long> scanSavedIds = savedOpportunityRepository.findByUserIdOrderBySavedAtDesc(userId).stream()
+        Set<Long> scanSavedIds = savedOpportunityRepository.findByUserIdAndOpportunityIdIn(userId, pool.stream()
+                .map(Opportunity::getId).toList()).stream()
                 .map(s -> s.getOpportunityId()).collect(Collectors.toSet());
         Map<Long, OpportunityMatchDTO> matchResults = matchService.matchAll(userId, pool, scanRequirements);
         List<Scored> scored = pool.stream()
@@ -260,7 +261,7 @@ public class OpportunitySearchService {
         List<Long> ids = opportunities.stream().map(Opportunity::getId).toList();
         Map<Long, OpportunityRequirement> requirements = requirementRepository.findByOpportunityIdIn(ids)
                 .stream().collect(Collectors.toMap(OpportunityRequirement::getOpportunityId, Function.identity()));
-        Set<Long> saved = savedOpportunityRepository.findByUserIdOrderBySavedAtDesc(userId).stream()
+        Set<Long> saved = savedOpportunityRepository.findByUserIdAndOpportunityIdIn(userId, ids).stream()
                 .map(s -> s.getOpportunityId()).collect(Collectors.toSet());
         Map<Long, OpportunityApplication> applications = applicationRepository
                 .findByUserIdAndOpportunityIdIn(userId, ids).stream()
