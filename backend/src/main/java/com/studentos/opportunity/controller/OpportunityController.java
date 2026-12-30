@@ -37,6 +37,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Opportunities marketplace API (Part 11). Every endpoint resolves the
@@ -213,12 +216,16 @@ public class OpportunityController {
     @GetMapping("/saved")
     public ApiResponse<List<OpportunityDTO>> saved(
             @AuthenticationPrincipal UserPrincipal principal) {
-        List<OpportunityDTO> result = savedOpportunityRepository
+        List<Long> savedIds = savedOpportunityRepository
                 .findByUserIdOrderBySavedAtDesc(principal.id()).stream()
-                .map(s -> opportunityRepository.findById(s.getOpportunityId()))
-                .filter(java.util.Optional::isPresent)
-                .map(java.util.Optional::get)
-                .map(o -> searchService.card(principal.id(), o))
+                .map(saved -> saved.getOpportunityId())
+                .toList();
+        Map<Long, Opportunity> opportunities = opportunityRepository.findAllById(savedIds).stream()
+                .collect(Collectors.toMap(Opportunity::getId, Function.identity()));
+        List<OpportunityDTO> result = savedIds.stream()
+                .map(opportunities::get)
+                .filter(java.util.Objects::nonNull)
+                .map(opportunity -> searchService.card(principal.id(), opportunity))
                 .toList();
         return ApiResponse.success(result);
     }
