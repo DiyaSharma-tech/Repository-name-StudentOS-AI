@@ -347,21 +347,17 @@ public class OpportunityApplicationService {
 
     @Transactional(readOnly = true)
     public List<OpportunityApplicationDTO> listFor(Long userId) {
-        return applicationRepository.findByUserIdOrderByAppliedAtDesc(userId).stream()
-                .map(a -> toDto(userId, a))
-                .toList();
+        return toDtos(userId, applicationRepository.findByUserIdOrderByAppliedAtDesc(userId));
     }
 
     @Transactional(readOnly = true)
     public Page<OpportunityApplicationDTO> listFor(Long userId, String status, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(Math.max(1, size), 50), Sort.by("appliedAt").descending());
-        if (status != null && !status.isBlank()) {
-            OpportunityApplication.Status s = parseStatus(status);
-            return applicationRepository.findByUserIdAndStatus(userId, s, pageable)
-                    .map(a -> toDto(userId, a));
-        }
-        return applicationRepository.findByUserId(userId, pageable)
-                .map(a -> toDto(userId, a));
+        Page<OpportunityApplication> applications = (status != null && !status.isBlank())
+                ? applicationRepository.findByUserIdAndStatus(userId, parseStatus(status), pageable)
+                : applicationRepository.findByUserId(userId, pageable);
+        return new PageImpl<>(toDtos(userId, applications.getContent()), pageable,
+                applications.getTotalElements());
     }
 
     @Transactional(readOnly = true)
@@ -505,6 +501,50 @@ public class OpportunityApplicationService {
         String current = application.getNotes();
         application.setNotes(clean((current == null || current.isBlank()) ? cleanNote
                 : current + "\n" + cleanNote, 4000, current));
+    }
+
+    private List<OpportunityApplicationDTO> toDtos(Long userId, List<OpportunityApplication> applications) {
+        if (applications.isEmpty()) return List.of();
+
+        List<Long> opportunityIds = applications.stream()
+                .map(OpportunityApplication::getOpportunityId).distinct().toList();
+        Map<Long, Opportunity> opportunities = opportunityRepository.findAllById(opportunityIds).stream()
+                .collect(java.util.stream.Collectors.toMap(Opportunity::getId, opportunity -> opportunity));
+        List<Long> companyIds = opportunities.values().stream()
+                .map(Opportunity::getCompanyId).filter(java.util.Objects::nonNull).distinct().toList();
+        Map<Long, String> companyNames = companyRepository.findAllById(companyIds).stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        com.studentos.placement.entity.Company::getId,
+                        com.studentos.placement.entity.Company::getName));
+        List<Long> applicationIds = applications.stream().map(OpportunityApplication::getId).toList();
+        Map<Long, List<OpportunityApplicationHistory>> histories = historyRepository
+                .findByApplicationIdInOrderByChangedAtAsc(applicationIds).stream()
+                .collect(java.util.stream.Collectors.groupingBy(
+                        OpportunityApplicationHistory::getApplicationId));
+
+        return applications.stream().map(application -> {
+            Opportunity opportunity = opportunities.get(application.getOpportunityId());
+            String companyName = opportunity == null ? null : companyNames.get(opportunity.getCompanyId());
+            Integer matchScore = opportunity == null ? null
+                    : matchService.match(userId, opportunity).overallMatch();
+            List<OpportunityApplicationDTO.HistoryEntry> history = histories
+                    .getOrDefault(application.getId(), List.of()).stream()
+                    .map(h -> new OpportunityApplicationDTO.HistoryEntry(
+                            h.getFromStatus(), h.getToStatus(), h.getChangedAt(), h.getNotes()))
+                    .toList();
+            Long days = opportunity == null || opportunity.getApplicationDeadline() == null ? null
+                    : java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(),
+                            opportunity.getApplicationDeadline().toLocalDate());
+            return new OpportunityApplicationDTO(application.getId(),
+                    application.getOpportunityId(),
+                    opportunity == null ? "Unknown opportunity" : opportunity.getTitle(),
+                    companyName, application.getStatus(), application.getAppliedAt(),
+                    application.getLastUpdatedAt(), application.getNotes(), matchScore,
+                    opportunity == null ? null : opportunity.getApplicationDeadline(),
+                    days, nextStep(application.getStatus()), history,
+                    application.getResumeId(), application.getCoverLetter(),
+                    application.getReviewedAt(), application.getWithdrawnAt());
+        }).toList();
     }
 
     private OpportunityApplicationDTO toDto(Long userId, OpportunityApplication application) {
