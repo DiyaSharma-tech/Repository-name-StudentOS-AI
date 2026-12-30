@@ -53,6 +53,8 @@ public class ProgressService {
         userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
         Topic topic = topicRepository.findByIdAndActiveTrue(topicId)
                 .orElseThrow(() -> new ResourceNotFoundException("Topic not found"));
+        Subject subject = subjectRepository.findByIdAndActiveTrue(topic.getSubjectId())
+                .orElseThrow(() -> new ResourceNotFoundException("Subject not found"));
 
         TopicProgress progress = topicProgressRepository.findByUserIdAndTopicId(userId, topicId).orElseGet(() -> {
             TopicProgress fresh = new TopicProgress();
@@ -78,10 +80,7 @@ public class ProgressService {
         topicProgressRepository.save(progress);
 
         int xpEarned = xpService.awardTopicCompletion(userId, topicId, topic.getDifficulty());
-        String subjectName = subjectRepository.findById(topic.getSubjectId())
-                .map(Subject::getName)
-                .orElse("Classroom");
-        eventNotificationService.classroomTopicCompleted(userId, topicId, topic.getTitle() + " in " + subjectName, xpEarned);
+        eventNotificationService.classroomTopicCompleted(userId, topicId, topic.getTitle() + " in " + subject.getName(), xpEarned);
         achievementService.evaluate(userId);
 
         return new TopicCompletionResultDTO(topic.getId(), topic.getTitle(), true, false, xpEarned);
@@ -93,7 +92,7 @@ public class ProgressService {
         long total = subjects.stream()
                 .mapToLong(s -> topicRepository.countBySubjectIdAndActiveTrue(s.getId()))
                 .sum();
-        long completed = topicProgressRepository.countCompletedByUserInActiveTopics(userId);
+        long completed = topicProgressRepository.countCompletedByUserInActiveSubjects(userId);
         List<ClassroomSubjectProgressDTO> perSubject = subjects.stream()
                 .map(subject -> {
                     long sTotal = topicRepository.countBySubjectIdAndActiveTrue(subject.getId());
