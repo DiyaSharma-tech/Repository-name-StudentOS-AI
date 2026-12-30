@@ -51,8 +51,15 @@ public class EligibilityService {
 
     @Transactional(readOnly = true)
     public EligibilityDTO checkDrive(Long userId, PlacementDrive drive) {
+        return checkDrive(userId, drive, profileOf(userId), null);
+    }
+
+    @Transactional(readOnly = true)
+    public EligibilityDTO checkDrive(Long userId, PlacementDrive drive,
+                                     StudentProfile profile, Set<String> preloadedSkills) {
         CompanyRequirement company = requirementRepository.findByCompanyId(drive.getCompanyId()).orElse(null);
-        return check(userId, drive, company);
+        Set<String> skills = preloadedSkills == null ? skillSet(userId, profile) : preloadedSkills;
+        return check(profile, drive, company, skills);
     }
 
     @Transactional(readOnly = true)
@@ -63,7 +70,11 @@ public class EligibilityService {
 
     private EligibilityDTO check(Long userId, PlacementDrive drive, CompanyRequirement company) {
         StudentProfile profile = profileOf(userId);
-        Set<String> studentSkills = skillSet(userId, profile);
+        return check(profile, drive, company, skillSet(userId, profile));
+    }
+
+    private EligibilityDTO check(StudentProfile profile, PlacementDrive drive,
+                                 CompanyRequirement company, Set<String> studentSkills) {
 
         List<EligibilityDTO.RequirementCheck> checks = new ArrayList<>();
 
