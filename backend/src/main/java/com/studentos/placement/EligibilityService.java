@@ -195,7 +195,7 @@ public class EligibilityService {
         if (profile != null && profile.getSkills() != null) {
             skills.addAll(profile.getSkills());
         }
-        resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId).ifPresent(resume -> {
+        resumeRepository.findFirstByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId).ifPresent(resume -> {
             for (ResumeSkill s : resumeSkillRepository.findByResumeIdOrderByDisplayOrderAsc(resume.getId())) {
                 skills.add(s.getSkillName());
             }
