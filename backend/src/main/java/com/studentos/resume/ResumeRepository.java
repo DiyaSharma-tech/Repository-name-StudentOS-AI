@@ -11,6 +11,8 @@ public interface ResumeRepository extends JpaRepository<Resume, Long> {
 
     List<Resume> findByUserIdOrderByUpdatedAtDesc(Long userId);
 
+    List<Resume> findByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(Long userId);
+
     Optional<Resume> findByIdAndUserId(Long id, Long userId);
 
     Optional<Resume> findFirstByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(Long userId);
