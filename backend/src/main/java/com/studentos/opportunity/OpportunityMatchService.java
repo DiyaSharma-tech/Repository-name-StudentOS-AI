@@ -161,7 +161,7 @@ public class OpportunityMatchService {
                 profile == null ? null : profile.getYearsOfExperience());
 
         // --- Eligibility score ---
-        String eligibilityStatus = eligibilityService.check(userId, opportunity).status();
+        String eligibilityStatus = eligibilityService.check(userId, opportunity, profile, studentSkills).status();
         int eligibilityScore = switch (eligibilityStatus) {
             case "ELIGIBLE" -> 100;
             case "UNKNOWN" -> 50;
