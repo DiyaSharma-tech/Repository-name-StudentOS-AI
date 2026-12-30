@@ -20,8 +20,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.Map;
-import java.util.HashMap;
 import java.util.stream.Collectors;
+import java.util.function.Function;
 
 /**
  * Personalized recommendations (US-OPP-15/41/42). Ranking priority:
