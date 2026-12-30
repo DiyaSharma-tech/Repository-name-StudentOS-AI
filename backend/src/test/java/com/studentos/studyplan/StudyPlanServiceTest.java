@@ -11,6 +11,9 @@ import com.studentos.coding.CodingProblemRepository;
 import com.studentos.common.ApiException;
 import com.studentos.profile.ProfileRepository;
 import com.studentos.profile.StudentProfile;
+import com.studentos.opportunity.entity.Opportunity;
+import com.studentos.opportunity.repository.OpportunityRepository;
+import java.time.LocalDateTime;
 import com.studentos.xp.XpTransactionRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +40,7 @@ class StudyPlanServiceTest {
     @Autowired private TopicRepository topicRepository;
     @Autowired private CodingProblemRepository codingProblemRepository;
     @Autowired private XpTransactionRepository xpTransactionRepository;
+    @Autowired private OpportunityRepository opportunityRepository;
 
     @Test
     void limitedTimePlanNeverExceedsAvailableMinutes() {
@@ -60,6 +64,23 @@ class StudyPlanServiceTest {
 
         assertTrue(plan.tasks().stream().anyMatch(t -> t.title().contains("AI Identity")));
         assertTrue(plan.tasks().stream().anyMatch(t -> t.type() == StudyTask.Type.LEARNING));
+    }
+
+    @Test
+    void plannerFindsUpcomingOpportunityWithoutLoadingEntireCatalog() {
+        Long userId = seedStudent("deadline-planner@studentos.com");
+        Opportunity opportunity = new Opportunity();
+        opportunity.setTitle("Backend Internship Deadline");
+        opportunity.setDescription("Backend internship");
+        opportunity.setStatus(Opportunity.Status.ACTIVE);
+        opportunity.setApplicationDeadline(LocalDateTime.now().plusDays(3).plusHours(20));
+        opportunity = opportunityRepository.save(opportunity);
+
+        StudyPlanDtos.PlanView plan = studyPlanService.generateToday(userId);
+
+        assertTrue(plan.tasks().stream().anyMatch(task ->
+                task.title().equals("Review Backend Internship Deadline")
+                        && task.referenceId().equals(opportunity.getId())));
     }
 
     @Test
