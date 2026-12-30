@@ -183,12 +183,21 @@ public class NewsService {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(Math.max(1, size), 50));
         Page<SavedNews> savedPage = savedNewsRepository.findByUserIdOrderBySavedAtDesc(userId, pageable);
 
-        Set<Long> readIds = readHistoryRepository.findByUserId(userId).stream()
-                .map(r -> r.getNewsArticleId()).collect(java.util.stream.Collectors.toSet());
+        List<Long> articleIds = savedPage.getContent().stream()
+                .map(SavedNews::getNewsArticleId).distinct().toList();
+        if (articleIds.isEmpty()) {
+            return new PageImpl<>(List.of(), pageable, savedPage.getTotalElements());
+        }
 
-        List<NewsArticleDTO> list = savedPage.getContent().stream()
-                .map(s -> articleRepository.findById(s.getNewsArticleId()).orElse(null))
-                .filter(a -> a != null && a.getStatus() == NewsArticle.Status.ACTIVE)
+        java.util.Map<Long, NewsArticle> articlesById = articleRepository.findAllById(articleIds).stream()
+                .filter(a -> a.getStatus() == NewsArticle.Status.ACTIVE)
+                .collect(java.util.stream.Collectors.toMap(NewsArticle::getId, a -> a));
+        Set<Long> readIds = readHistoryRepository.findByUserIdAndNewsArticleIdIn(userId, articleIds).stream()
+                .map(NewsReadHistory::getNewsArticleId).collect(java.util.stream.Collectors.toSet());
+
+        List<NewsArticleDTO> list = articleIds.stream()
+                .map(articlesById::get)
+                .filter(java.util.Objects::nonNull)
                 .map(a -> NewsSearchService.toDto(a, readIds.contains(a.getId()), true))
                 .toList();
 
