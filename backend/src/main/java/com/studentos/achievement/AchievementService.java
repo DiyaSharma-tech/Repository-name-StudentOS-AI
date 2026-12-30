@@ -108,10 +108,12 @@ public class AchievementService {
         if (solved >= 10) unlock(userId, CODE_10_PROBLEMS_SOLVED);
         if (solved >= 50) unlock(userId, CODE_50_PROBLEMS_SOLVED);
         if (solved >= 100) unlock(userId, CODE_100_PROBLEMS_SOLVED);
-        if (userCodingProgressRepository.countSolvedByDifficulty(userId, CodingProblem.Difficulty.MEDIUM) > 0) {
+        List<CodingProblem.Difficulty> solvedDifficulties =
+                userCodingProgressRepository.findSolvedDifficulties(userId);
+        if (solvedDifficulties.contains(CodingProblem.Difficulty.MEDIUM)) {
             unlock(userId, CODE_FIRST_MEDIUM_SOLVED);
         }
-        if (userCodingProgressRepository.countSolvedByDifficulty(userId, CodingProblem.Difficulty.HARD) > 0) {
+        if (solvedDifficulties.contains(CodingProblem.Difficulty.HARD)) {
             unlock(userId, CODE_FIRST_HARD_SOLVED);
         }
         codingProgressRepository.findByUserId(userId).ifPresent(progress -> {
