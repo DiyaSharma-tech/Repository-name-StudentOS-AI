@@ -214,6 +214,8 @@ public class NewsService {
     @Transactional
     public NewsArticleDTO createArticleByAdmin(UserPrincipal actor, AdminNewsRequest request) {
         String safeUrl = urlValidator.requireSafe(request.url());
+        String safeImageUrl = urlValidator.requireSafe(request.imageUrl());
+        String safeSourceUrl = urlValidator.requireSafe(request.sourceUrl());
 
         NewsArticle article = new NewsArticle();
         article.setTitle(request.title().trim());
@@ -221,9 +223,9 @@ public class NewsService {
         article.setContent(request.content());
         article.setSummary(request.summary());
         article.setUrl(safeUrl);
-        article.setImageUrl(request.imageUrl());
+        article.setImageUrl(safeImageUrl);
         article.setSourceName(request.sourceName() != null && !request.sourceName().isBlank() ? request.sourceName() : "StudentOS Editorial");
-        article.setSourceUrl(request.sourceUrl());
+        article.setSourceUrl(safeSourceUrl);
         article.setAuthor(request.author());
         article.setCategory(request.category() != null ? request.category() : NewsCategory.TECHNOLOGY);
         article.setPublishedAt(request.publishedAt() != null ? request.publishedAt() : LocalDateTime.now());
@@ -246,9 +248,9 @@ public class NewsService {
         if (request.content() != null) article.setContent(request.content());
         if (request.summary() != null) article.setSummary(request.summary());
         if (request.url() != null && !request.url().isBlank()) article.setUrl(urlValidator.requireSafe(request.url()));
-        if (request.imageUrl() != null) article.setImageUrl(request.imageUrl());
+        if (request.imageUrl() != null) article.setImageUrl(urlValidator.requireSafe(request.imageUrl()));
         if (request.sourceName() != null && !request.sourceName().isBlank()) article.setSourceName(request.sourceName());
-        if (request.sourceUrl() != null) article.setSourceUrl(request.sourceUrl());
+        if (request.sourceUrl() != null) article.setSourceUrl(urlValidator.requireSafe(request.sourceUrl()));
         if (request.author() != null) article.setAuthor(request.author());
         if (request.category() != null) article.setCategory(request.category());
         if (request.publishedAt() != null) article.setPublishedAt(request.publishedAt());
