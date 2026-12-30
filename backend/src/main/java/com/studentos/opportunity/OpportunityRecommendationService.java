@@ -110,7 +110,9 @@ public class OpportunityRecommendationService {
      */
     @Transactional(readOnly = true)
     public List<OpportunityDTO> similar(Long userId, Long opportunityId, int limit) {
-        Opportunity base = opportunityRepository.findById(opportunityId).orElse(null);
+        Opportunity base = opportunityRepository.findById(opportunityId)
+                .filter(o -> o.getStatus() != Opportunity.Status.DRAFT)
+                .orElse(null);
         if (base == null) return List.of();
         List<String> baseSkills = normalizeList(requirementRepository
                 .findByOpportunityId(base.getId()).map(OpportunityRequirement::getRequiredSkills)

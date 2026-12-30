@@ -141,8 +141,7 @@ public class OpportunityController {
     public ApiResponse<OpportunityDetailDTO> detail(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long opportunityId) {
-        Opportunity opportunity = opportunityRepository.findById(opportunityId)
-                .orElseThrow(() -> new ResourceNotFoundException("Opportunity not found"));
+        Opportunity opportunity = loadVisibleOpportunity(opportunityId);
         activityService.record(principal.id(), opportunityId, OpportunityActivity.ActivityType.VIEWED);
         OpportunityDTO card = searchService.card(principal.id(), opportunity);
         OpportunityEligibilityDTO eligibility = eligibilityService.check(principal.id(), opportunity);
@@ -163,8 +162,7 @@ public class OpportunityController {
     public ApiResponse<OpportunityMatchDTO> match(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long opportunityId) {
-        Opportunity opportunity = opportunityRepository.findById(opportunityId)
-                .orElseThrow(() -> new ResourceNotFoundException("Opportunity not found"));
+        Opportunity opportunity = loadVisibleOpportunity(opportunityId);
         return ApiResponse.success(matchService.match(principal.id(), opportunity));
     }
 
@@ -179,8 +177,7 @@ public class OpportunityController {
     public ApiResponse<OpportunityEligibilityDTO> eligibility(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long opportunityId) {
-        Opportunity opportunity = opportunityRepository.findById(opportunityId)
-                .orElseThrow(() -> new ResourceNotFoundException("Opportunity not found"));
+        Opportunity opportunity = loadVisibleOpportunity(opportunityId);
         return ApiResponse.success(eligibilityService.check(principal.id(), opportunity));
     }
 
@@ -191,7 +188,7 @@ public class OpportunityController {
     @PostMapping("/{opportunityId}/save")
     public ApiResponse<Void> save(@AuthenticationPrincipal UserPrincipal principal,
                                   @PathVariable Long opportunityId) {
-        requireOpportunity(opportunityId);
+        loadVisibleOpportunity(opportunityId);
         if (savedOpportunityRepository.existsByUserIdAndOpportunityId(principal.id(), opportunityId)) {
             return ApiResponse.successMessage("Already saved.");
         }
@@ -218,6 +215,7 @@ public class OpportunityController {
                 .map(s -> opportunityRepository.findById(s.getOpportunityId()))
                 .filter(java.util.Optional::isPresent)
                 .map(java.util.Optional::get)
+                .filter(o -> o.getStatus() != Opportunity.Status.DRAFT)
                 .map(o -> searchService.card(principal.id(), o))
                 .toList();
         return ApiResponse.success(result);
@@ -289,9 +287,13 @@ public class OpportunityController {
         return ApiResponse.success(analysisService.analyze(principal.id(), opportunityId));
     }
 
-    private void requireOpportunity(Long opportunityId) {
-        opportunityRepository.findById(opportunityId)
+    private Opportunity loadVisibleOpportunity(Long opportunityId) {
+        Opportunity opportunity = opportunityRepository.findById(opportunityId)
                 .orElseThrow(() -> new ResourceNotFoundException("Opportunity not found"));
+        if (opportunity.getStatus() == Opportunity.Status.DRAFT) {
+            throw new ResourceNotFoundException("Opportunity not found");
+        }
+        return opportunity;
     }
 
     public record ConfirmRequest(boolean applied) {
