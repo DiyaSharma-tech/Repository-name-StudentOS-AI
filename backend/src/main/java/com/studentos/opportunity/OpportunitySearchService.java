@@ -99,8 +99,10 @@ public class OpportunitySearchService {
         Set<Long> scanSavedIds = savedOpportunityRepository.findByUserIdOrderBySavedAtDesc(userId).stream()
                 .map(s -> s.getOpportunityId()).collect(Collectors.toSet());
         List<Scored> scored = pool.stream()
-                .map(o -> new Scored(o, matchService.match(userId, o).overallMatch(),
-                        eligibilityService.check(userId, o).status()))
+                .map(o -> {
+                    OpportunityMatchDTO match = matchService.match(userId, o);
+                    return new Scored(o, match.overallMatch(), match.eligibilityStatus());
+                })
                 .collect(Collectors.toList());
 
         if (filter.eligible() != null) {
@@ -352,8 +354,7 @@ public class OpportunitySearchService {
     @Transactional(readOnly = true)
     public OpportunityDTO card(Long userId, Opportunity opportunity) {
         OpportunityMatchDTO match = matchService.match(userId, opportunity);
-        String eligibility = eligibilityService.check(userId, opportunity).status();
-        return toCard(userId, opportunity, match.overallMatch(), eligibility);
+        return toCard(userId, opportunity, match.overallMatch(), match.eligibilityStatus());
     }
 
     static Opportunity.Type parseType(String value) {
