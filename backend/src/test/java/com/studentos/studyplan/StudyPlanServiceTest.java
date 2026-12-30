@@ -76,6 +76,11 @@ class StudyPlanServiceTest {
         assertTrue(taskRepository.findByUserIdAndTargetDateBetweenOrderByTargetDateAscPriorityDescIdAsc(
                         userId, plan.date().plusDays(1), plan.date().plusDays(2))
                 .stream().anyMatch(t -> t.getRescheduledFrom() != null));
+        int expectedPlannedMinutes = taskRepository.findByPlanIdOrderByPriorityDescIdAsc(plan.id()).stream()
+                .filter(task -> task.getStatus() != StudyTask.Status.SKIPPED)
+                .mapToInt(StudyTask::getEstimatedMinutes).sum();
+        assertEquals(expectedPlannedMinutes,
+                planRepository.findById(plan.id()).orElseThrow().getPlannedMinutes());
     }
 
     @Test

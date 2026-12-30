@@ -539,9 +539,8 @@ public class StudyPlannerService {
 
     private void recalcPlanMinutes(Long planId) {
         planRepository.findById(planId).ifPresent(plan -> {
-            int planned = taskRepository.findByPlanIdOrderByPriorityDescIdAsc(planId).stream()
-                    .filter(t -> t.getStatus() != StudyTask.Status.SKIPPED)
-                    .mapToInt(StudyTask::getEstimatedMinutes).sum();
+            int planned = Math.toIntExact(taskRepository.sumPlannedMinutesExcludingStatus(
+                    planId, StudyTask.Status.SKIPPED));
             plan.setPlannedMinutes(planned);
             planRepository.save(plan);
         });
