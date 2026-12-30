@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
+import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 
@@ -19,5 +20,8 @@ public interface CommunityPostRepository extends JpaRepository<CommunityPost, Lo
     long countByDeletedAtIsNull();
     long countByCommunityId(Long communityId);
     long countByCommunityIdAndDeletedAtIsNull(Long communityId);
+
+    @Query("select p.communityId, count(p) from CommunityPost p where p.deletedAt is null group by p.communityId")
+    List<Object[]> countVisiblePostsByCommunity();
     long countByUserIdAndDeletedAtIsNull(Long userId);
 }
