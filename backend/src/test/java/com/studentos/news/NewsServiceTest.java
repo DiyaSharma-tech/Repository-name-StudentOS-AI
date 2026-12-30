@@ -176,13 +176,19 @@ class NewsServiceTest {
                 List.<Object[]>of(new Object[]{NewsCategory.AI_ML, 5L}, new Object[]{NewsCategory.CAREER, 7L})
         );
 
+        when(articleRepository.countArticlesGroupedBySource()).thenReturn(
+                List.<Object[]>of(new Object[]{"Go Blog", 4L})
+        );
+
         var result = newsService.getAnalytics();
 
         assertEquals(12L, result.totalArticles());
         assertEquals(5L, result.articlesByCategory().get(NewsCategory.AI_ML.name()));
-        assertEquals(7L, result.byCategory().get(NewsCategory.CAREER.name()));
-        assertEquals(0L, result.byCategory().get(NewsCategory.TECHNOLOGY.name()));
+        assertEquals(7L, result.articlesByCategory().get(NewsCategory.CAREER.name()));
+        assertEquals(0L, result.articlesByCategory().get(NewsCategory.TECHNOLOGY.name()));
+        assertEquals(4L, result.articlesBySource().get("Go Blog"));
         verify(articleRepository).countArticlesGroupedByCategory();
+        verify(articleRepository).countArticlesGroupedBySource();
     }
 
 }
