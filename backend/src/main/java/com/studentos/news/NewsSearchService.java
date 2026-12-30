@@ -3,10 +3,14 @@ package com.studentos.news;
 import com.studentos.news.dto.NewsArticleDTO;
 import com.studentos.news.entity.NewsArticle;
 import com.studentos.news.entity.NewsCategory;
+import com.studentos.news.entity.SavedNews;
+import com.studentos.news.entity.NewsReadHistory;
 import com.studentos.news.repository.NewsArticleRepository;
 import com.studentos.news.repository.NewsReadHistoryRepository;
 import com.studentos.news.repository.SavedNewsRepository;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -56,16 +60,6 @@ public class NewsSearchService {
             category = NewsCategory.fromString(categoryStr);
         }
 
-        Set<Long> savedArticleIds = (userId != null && (savedOnly != null || readOnly != null))
-                ? savedNewsRepository.findByUserId(userId).stream()
-                .map(s -> s.getNewsArticleId()).collect(Collectors.toSet())
-                : Collections.emptySet();
-
-        Set<Long> readArticleIds = (userId != null && readOnly != null)
-                ? readHistoryRepository.findByUserId(userId).stream()
-                .map(r -> r.getNewsArticleId()).collect(Collectors.toSet())
-                : Collections.emptySet();
-
         final NewsCategory finalCategory = category;
         Specification<NewsArticle> spec = (root, q, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -97,26 +91,20 @@ public class NewsSearchService {
                 predicates.add(cb.or(titleP, descP, sourceP, authorP));
             }
 
-            if (savedOnly != null && savedOnly) {
-                if (savedArticleIds.isEmpty()) {
-                    predicates.add(cb.disjunction());
-                } else {
-                    predicates.add(root.get("id").in(savedArticleIds));
-                }
+            if (userId != null && Boolean.TRUE.equals(savedOnly)) {
+                Subquery<Long> savedIds = q.subquery(Long.class);
+                Root<SavedNews> saved = savedIds.from(SavedNews.class);
+                savedIds.select(saved.get("newsArticleId"))
+                        .where(cb.equal(saved.get("userId"), userId));
+                predicates.add(root.get("id").in(savedIds));
             }
 
-            if (readOnly != null) {
-                if (readOnly) {
-                    if (readArticleIds.isEmpty()) {
-                        predicates.add(cb.disjunction());
-                    } else {
-                        predicates.add(root.get("id").in(readArticleIds));
-                    }
-                } else {
-                    if (!readArticleIds.isEmpty()) {
-                        predicates.add(cb.not(root.get("id").in(readArticleIds)));
-                    }
-                }
+            if (userId != null && readOnly != null) {
+                Subquery<Long> readIds = q.subquery(Long.class);
+                Root<NewsReadHistory> read = readIds.from(NewsReadHistory.class);
+                readIds.select(read.get("newsArticleId"))
+                        .where(cb.equal(read.get("userId"), userId));
+                predicates.add(readOnly ? root.get("id").in(readIds) : cb.not(root.get("id").in(readIds)));
             }
 
             return cb.and(predicates.toArray(new Predicate[0]));
@@ -124,14 +112,16 @@ public class NewsSearchService {
 
         Page<NewsArticle> articlePage = articleRepository.findAll(spec, pageable);
 
-        Set<Long> userSaved = (userId != null)
-                ? savedNewsRepository.findByUserId(userId).stream()
-                .map(s -> s.getNewsArticleId()).collect(Collectors.toSet())
+        List<Long> pageArticleIds = articlePage.getContent().stream()
+                .map(NewsArticle::getId).toList();
+        Set<Long> userSaved = (userId != null && !pageArticleIds.isEmpty())
+                ? savedNewsRepository.findByUserIdAndNewsArticleIdIn(userId, pageArticleIds).stream()
+                .map(SavedNews::getNewsArticleId).collect(Collectors.toSet())
                 : Collections.emptySet();
 
-        Set<Long> userRead = (userId != null)
-                ? readHistoryRepository.findByUserId(userId).stream()
-                .map(r -> r.getNewsArticleId()).collect(Collectors.toSet())
+        Set<Long> userRead = (userId != null && !pageArticleIds.isEmpty())
+                ? readHistoryRepository.findByUserIdAndNewsArticleIdIn(userId, pageArticleIds).stream()
+                .map(NewsReadHistory::getNewsArticleId).collect(Collectors.toSet())
                 : Collections.emptySet();
 
         List<NewsArticleDTO> dtoList = articlePage.getContent().stream()
