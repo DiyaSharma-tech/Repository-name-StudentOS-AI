@@ -74,6 +74,14 @@ public class CodeExecutionService {
      */
     public ExecutionSummary runTestCases(CodeExecutionRequest baseRequest, List<String> inputs,
                                          List<String> expectedOutputs) {
+        if (inputs == null || expectedOutputs == null || inputs.size() != expectedOutputs.size()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Test case inputs and expected outputs must be provided in matching pairs.");
+        }
+        if (inputs.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "At least one test case is required.");
+        }
+
         List<CaseOutcome> outcomes = new ArrayList<>();
         long worstTimeMs = 0;
         int maxMemoryKb = 0;
