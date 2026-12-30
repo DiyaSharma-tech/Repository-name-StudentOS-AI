@@ -61,7 +61,7 @@ public class OpportunityRecommendationService {
 
     @Transactional(readOnly = true)
     public List<RecommendationDTO> recommend(Long userId, Integer limit) {
-        int take = Math.min(limit == null ? defaultLimit : limit, 10);
+        int take = Math.max(0, Math.min(limit == null ? defaultLimit : limit, 10));
         List<Opportunity> pool = opportunityRepository.findAll(
                         (root, query, cb) -> cb.equal(root.get("status"), Opportunity.Status.ACTIVE),
                         PageRequest.of(0, maxScan)).getContent();
