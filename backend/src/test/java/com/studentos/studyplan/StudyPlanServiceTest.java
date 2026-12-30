@@ -75,12 +75,13 @@ class StudyPlanServiceTest {
         opportunity.setStatus(Opportunity.Status.ACTIVE);
         opportunity.setApplicationDeadline(LocalDateTime.now().plusDays(3).plusHours(20));
         opportunity = opportunityRepository.save(opportunity);
+        Long opportunityId = opportunity.getId();
 
         StudyPlanDtos.PlanView plan = studyPlanService.generateToday(userId);
 
         assertTrue(plan.tasks().stream().anyMatch(task ->
                 task.title().equals("Review Backend Internship Deadline")
-                        && task.referenceId().equals(opportunity.getId())));
+                        && task.referenceId().equals(opportunityId)));
     }
 
     @Test
