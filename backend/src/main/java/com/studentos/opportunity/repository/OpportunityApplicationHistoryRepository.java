@@ -8,4 +8,7 @@ import java.util.List;
 public interface OpportunityApplicationHistoryRepository extends JpaRepository<OpportunityApplicationHistory, Long> {
 
     List<OpportunityApplicationHistory> findByApplicationIdOrderByChangedAtAsc(Long applicationId);
+
+    List<OpportunityApplicationHistory> findByApplicationIdInOrderByChangedAtAsc(
+            java.util.Collection<Long> applicationIds);
 }
