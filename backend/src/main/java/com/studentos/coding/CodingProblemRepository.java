@@ -23,4 +23,17 @@ public interface CodingProblemRepository extends JpaRepository<CodingProblem, Lo
 
     @Query("SELECT p FROM CodingProblem p WHERE p.active = true ORDER BY p.displayOrder ASC, p.id ASC")
     List<CodingProblem> findAllActive();
+
+    @Query("""
+            SELECT p.topic AS topic,
+                   COUNT(p.id) AS total,
+                   COUNT(CASE WHEN u.solved = true THEN p.id ELSE NULL END) AS solved
+            FROM CodingProblem p
+            LEFT JOIN UserCodingProgress u
+                   ON u.problemId = p.id AND u.userId = :userId AND u.solved = true
+            WHERE p.active = true
+            GROUP BY p.topic
+            ORDER BY p.topic
+            """)
+    List<CodingTopicProgressProjection> getTopicProgressCounts(@Param("userId") Long userId);
 }
