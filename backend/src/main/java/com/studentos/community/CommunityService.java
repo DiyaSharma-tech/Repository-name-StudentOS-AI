@@ -383,8 +383,12 @@ public class CommunityService {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(Math.max(1, size), 50));
         Page<SavedPost> savedPage = savedPosts.findByUserIdOrderBySavedAtDesc(userId, pageable);
 
-        List<PostDTO> list = savedPage.getContent().stream()
-                .map(s -> posts.findById(s.getPostId()).orElse(null))
+        List<Long> postIds = savedPage.getContent().stream().map(SavedPost::getPostId).toList();
+        Map<Long, CommunityPost> postsById = new HashMap<>();
+        posts.findAllById(postIds).forEach(post -> postsById.put(post.getId(), post));
+
+        List<PostDTO> list = postIds.stream()
+                .map(postsById::get)
                 .filter(p -> p != null && p.getDeletedAt() == null && postVisible(userId, p))
                 .map(p -> buildPostDto(userId, p))
                 .toList();
@@ -593,9 +597,12 @@ public class CommunityService {
                 .sorted((a1, a2) -> a2.getCreatedAt().compareTo(a1.getCreatedAt()))
                 .limit(5).map(a -> toAnswerDto(userId, a)).toList();
 
-        List<PostDTO> recentSaved = savedPosts.findByUserIdOrderBySavedAtDesc(userId, PageRequest.of(0, 5))
-                .getContent().stream()
-                .map(s -> posts.findById(s.getPostId()).orElse(null))
+        List<Long> recentSavedIds = savedPosts.findByUserIdOrderBySavedAtDesc(userId, PageRequest.of(0, 5))
+                .getContent().stream().map(SavedPost::getPostId).toList();
+        Map<Long, CommunityPost> recentSavedById = new HashMap<>();
+        posts.findAllById(recentSavedIds).forEach(post -> recentSavedById.put(post.getId(), post));
+        List<PostDTO> recentSaved = recentSavedIds.stream()
+                .map(recentSavedById::get)
                 .filter(p -> p != null && p.getDeletedAt() == null)
                 .map(p -> buildPostDto(userId, p)).toList();
 
