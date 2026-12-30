@@ -83,13 +83,16 @@ public class CommunityRecommendationService {
                 : Collections.emptySet();
 
         String finalGoal = careerGoal;
+        Map<Long, Long> memberCounts = countMap(
+                memberRepository.countMembersByCommunity(CommunityMember.Status.ACTIVE));
+        Map<Long, Long> postCounts = countMap(postRepository.countVisiblePostsByCommunity());
         List<CommunityRecommendationDTO> list = new ArrayList<>();
 
         for (Community c : allCommunities) {
             boolean isMember = joinedIds.contains(c.getId());
             RelevanceResult rel = calculateRelevance(c, skills, interests, finalGoal);
-            long memberCount = memberRepository.countByCommunityIdAndStatus(c.getId(), CommunityMember.Status.ACTIVE);
-            long postCount = postRepository.countByCommunityIdAndDeletedAtIsNull(c.getId());
+            long memberCount = memberCounts.getOrDefault(c.getId(), 0L);
+            long postCount = postCounts.getOrDefault(c.getId(), 0L);
 
             CommunityDTO dto = new CommunityDTO(
                     c.getId(), c.getName(), c.getDescription(), c.getCategory(), c.getVisibility(),
@@ -102,6 +105,16 @@ public class CommunityRecommendationService {
 
         list.sort((o1, o2) -> Integer.compare(o2.relevanceScore(), o1.relevanceScore()));
         return list.stream().limit(boundedLimit).toList();
+    }
+
+    private static Map<Long, Long> countMap(List<Object[]> rows) {
+        Map<Long, Long> counts = new HashMap<>();
+        for (Object[] row : rows) {
+            if (row[0] instanceof Number communityId && row[1] instanceof Number count) {
+                counts.put(communityId.longValue(), count.longValue());
+            }
+        }
+        return counts;
     }
 
     public RelevanceResult calculateRelevance(Community c, Set<String> skills, Set<String> interests, String careerGoal) {
