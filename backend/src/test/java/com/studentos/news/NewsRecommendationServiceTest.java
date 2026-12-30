@@ -25,6 +25,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
 
 @ExtendWith(MockitoExtension.class)
 class NewsRecommendationServiceTest {
@@ -43,6 +47,29 @@ class NewsRecommendationServiceTest {
                 articleRepository, profileRepository, resumeRepository,
                 savedNewsRepository, readHistoryRepository
         );
+    }
+
+
+    @Test
+    void anonymousRecommendationsSkipPersonalizationAndUserStateQueries() {
+        NewsArticle article = new NewsArticle();
+        article.setId(7L);
+        article.setTitle("AI engineering update");
+        article.setCategory(NewsCategory.AI_ML);
+        article.setPublishedAt(LocalDateTime.now());
+        article.setStatus(NewsArticle.Status.ACTIVE);
+        when(articleRepository.findTop100ByStatusOrderByPublishedAtDesc(NewsArticle.Status.ACTIVE))
+                .thenReturn(List.of(article));
+
+        List<RecommendedNewsDTO> recommendations = recommendationService.recommend(null, 5);
+
+        assertEquals(1, recommendations.size());
+        assertFalse(recommendations.get(0).article().savedStatus());
+        assertFalse(recommendations.get(0).article().readStatus());
+        verify(profileRepository, never()).findByUserId(null);
+        verify(resumeRepository, never()).findByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(null);
+        verify(savedNewsRepository, never()).findByUserIdAndNewsArticleIdIn(eq(null), anyList());
+        verify(readHistoryRepository, never()).findByUserIdAndNewsArticleIdIn(eq(null), anyList());
     }
 
     @Test
@@ -78,9 +105,9 @@ class NewsRecommendationServiceTest {
         when(articleRepository.findTop100ByStatusOrderByPublishedAtDesc(NewsArticle.Status.ACTIVE))
                 .thenReturn(List.of(a1, a2));
         when(profileRepository.findByUserId(userId)).thenReturn(Optional.of(profile));
-        when(resumeRepository.findByUserIdOrderByUpdatedAtDesc(userId)).thenReturn(List.of());
-        when(savedNewsRepository.findByUserId(userId)).thenReturn(List.of());
-        when(readHistoryRepository.findByUserId(userId)).thenReturn(List.of());
+        when(resumeRepository.findByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId)).thenReturn(List.of());
+        when(savedNewsRepository.findByUserIdAndNewsArticleIdIn(eq(userId), anyList())).thenReturn(List.of());
+        when(readHistoryRepository.findByUserIdAndNewsArticleIdIn(eq(userId), anyList())).thenReturn(List.of());
 
         List<RecommendedNewsDTO> recs = recommendationService.recommend(userId, 10);
 
@@ -93,5 +120,7 @@ class NewsRecommendationServiceTest {
         assertTrue(top.relevanceScore() >= 80);
         assertTrue(top.reason().toLowerCase().contains("backend") || top.reason().toLowerCase().contains("skills"));
         assertTrue(top.matchingSkills().contains("java") || top.matchingSkills().contains("spring boot"));
+        verify(savedNewsRepository).findByUserIdAndNewsArticleIdIn(eq(userId), anyList());
+        verify(readHistoryRepository).findByUserIdAndNewsArticleIdIn(eq(userId), anyList());
     }
 }
