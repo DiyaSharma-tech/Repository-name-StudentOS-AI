@@ -325,7 +325,8 @@ public class StudyPlannerService {
 
     private void addRoadmapCandidate(Long userId, List<Candidate> list) {
         milestoneRepository.findNextForUser(userId, Roadmap.Status.ACTIVE,
-                        List.of(RoadmapMilestone.Status.IN_PROGRESS, RoadmapMilestone.Status.AVAILABLE))
+                        List.of(RoadmapMilestone.Status.IN_PROGRESS, RoadmapMilestone.Status.AVAILABLE),
+                        org.springframework.data.domain.PageRequest.of(0, 1)).stream().findFirst()
                 .ifPresent(m -> list.add(candidate(m.getTitle(), StudyTask.Type.ROADMAP,
                         "Move the next roadmap milestone forward.",
                         40, StudyTask.Priority.MEDIUM, StudyTask.Source.ROADMAP,
