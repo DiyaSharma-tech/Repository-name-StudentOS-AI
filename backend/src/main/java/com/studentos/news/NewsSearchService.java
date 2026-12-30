@@ -97,11 +97,15 @@ public class NewsSearchService {
                 predicates.add(cb.or(titleP, descP, sourceP, authorP));
             }
 
-            if (savedOnly != null && savedOnly) {
-                if (savedArticleIds.isEmpty()) {
-                    predicates.add(cb.disjunction());
-                } else {
-                    predicates.add(root.get("id").in(savedArticleIds));
+            if (savedOnly != null) {
+                if (savedOnly) {
+                    if (savedArticleIds.isEmpty()) {
+                        predicates.add(cb.disjunction());
+                    } else {
+                        predicates.add(root.get("id").in(savedArticleIds));
+                    }
+                } else if (!savedArticleIds.isEmpty()) {
+                    predicates.add(cb.not(root.get("id").in(savedArticleIds)));
                 }
             }
 
