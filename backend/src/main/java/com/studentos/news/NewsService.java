@@ -94,9 +94,9 @@ public class NewsService {
             throw new ResourceNotFoundException("News article is no longer available");
         }
 
-        // Increment view count
-        article.setViewCount(article.getViewCount() + 1);
-        articleRepository.save(article);
+        // Increment in the database to avoid lost updates under concurrent article views.
+        articleRepository.incrementViewCount(articleId);
+        int displayedViewCount = article.getViewCount() + 1;
 
         boolean isSaved = userId != null && savedNewsRepository.existsByUserIdAndNewsArticleId(userId, articleId);
         boolean isRead = userId != null && readHistoryRepository.existsByUserIdAndNewsArticleId(userId, articleId);
@@ -132,7 +132,7 @@ public class NewsService {
                 article.getPublishedAt(),
                 isRead,
                 isSaved,
-                article.getViewCount(),
+                displayedViewCount,
                 article.getSaveCount(),
                 article.getShareCount(),
                 rel.score(),
