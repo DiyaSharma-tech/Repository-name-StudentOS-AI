@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 public interface OpportunityRepository extends JpaRepository<Opportunity, Long>,
         JpaSpecificationExecutor<Opportunity> {
@@ -17,4 +18,7 @@ public interface OpportunityRepository extends JpaRepository<Opportunity, Long>,
     List<Opportunity> findByStatus(Opportunity.Status status);
 
     long countByStatus(Opportunity.Status status);
+
+    Optional<Opportunity> findFirstByStatusAndApplicationDeadlineGreaterThanEqualAndApplicationDeadlineLessThanOrderByApplicationDeadlineAsc(
+            Opportunity.Status status, LocalDateTime from, LocalDateTime to);
 }
