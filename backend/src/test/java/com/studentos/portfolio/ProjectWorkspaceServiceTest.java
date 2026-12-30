@@ -160,6 +160,26 @@ class ProjectWorkspaceServiceTest {
                         && saved.getLiveUrl().equals("https://demo.example.com")));
     }
 
+    @Test
+    void teamMemberCannotConvertOwnerProjectToPortfolio() {
+        when(projectRepository.findByUserIdAndId(8L, 1L)).thenReturn(Optional.empty());
+
+        assertThrows(ApiException.class, () -> service.convertToPortfolio(8L, 1L));
+
+        verify(projectRepository, never()).save(any(PortfolioProject.class));
+        verifyNoInteractions(notifications);
+    }
+
+    @Test
+    void teamMemberCannotAddOwnerProjectToTheirResume() {
+        when(projectRepository.findByUserIdAndId(8L, 1L)).thenReturn(Optional.empty());
+
+        assertThrows(ApiException.class, () -> service.addToResume(8L, 1L));
+
+        verify(projectRepository, never()).save(any(PortfolioProject.class));
+        verifyNoInteractions(resumeRepository, resumeProjectRepository);
+    }
+
     private PortfolioProject project(Long id, Long userId) {
         PortfolioProject p = new PortfolioProject();
         p.setId(id);
