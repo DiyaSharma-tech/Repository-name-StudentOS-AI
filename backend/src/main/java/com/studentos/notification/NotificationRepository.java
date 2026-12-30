@@ -27,9 +27,9 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     Optional<Notification> findByIdAndUserId(Long id, Long userId);
 
-    List<Notification> findByUserIdAndTypeAndEntityIdAndCreatedAtAfter(
+    Optional<Notification> findFirstByUserIdAndTypeAndEntityIdAndCreatedAtAfterOrderByCreatedAtDesc(
             Long userId, NotificationType type, Long entityId, LocalDateTime after);
 
-    List<Notification> findByUserIdAndTypeAndEntityTypeAndEntityIdAndCreatedAtAfter(
+    Optional<Notification> findFirstByUserIdAndTypeAndEntityTypeAndEntityIdAndCreatedAtAfterOrderByCreatedAtDesc(
             Long userId, NotificationType type, String entityType, Long entityId, LocalDateTime after);
 }
