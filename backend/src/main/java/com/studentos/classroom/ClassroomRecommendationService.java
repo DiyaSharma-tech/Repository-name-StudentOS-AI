@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -44,12 +45,13 @@ public class ClassroomRecommendationService {
     @Transactional(readOnly = true)
     public RecommendedTopicDTO getNextRecommendedTopic(Long userId) {
         List<Subject> subjects = subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc();
+        Map<Long, List<Topic>> topicsBySubject = topicRepository.findAllByActiveTrueOrderBySubjectIdAscDisplayOrderAsc()
+                .stream().collect(Collectors.groupingBy(Topic::getSubjectId));
         Set<Long> completedTopicIds = topicProgressRepository.findCompletedActiveTopicIdsByUserId(userId).stream()
                 .collect(Collectors.toSet());
 
         List<Subject> candidates = subjects.stream()
-                .filter(subject -> topicRepository.findBySubjectIdAndActiveTrueOrderByDisplayOrderAsc(subject.getId())
-                        .stream()
+                .filter(subject -> topicsBySubject.getOrDefault(subject.getId(), List.of()).stream()
                         .anyMatch(topic -> !completedTopicIds.contains(topic.getId())))
                 .toList();
         if (candidates.isEmpty()) {
@@ -67,19 +69,17 @@ public class ClassroomRecommendationService {
                 .orElse(null);
 
         if (weakMatch != null) {
-            Topic topic = firstIncomplete(weakMatch, completedTopicIds);
-            long completed = topicRepository.findBySubjectIdAndActiveTrueOrderByDisplayOrderAsc(weakMatch.getId())
-                    .stream().filter(t -> completedTopicIds.contains(t.getId())).count();
+            Topic topic = firstIncomplete(weakMatch, topicsBySubject, completedTopicIds);
             return new RecommendedTopicDTO(
                     topic.getId(), weakMatch.getId(), weakMatch.getName(), topic.getTitle(),
                     "You listed \"" + weakMatch.getName() + "\" as a weak subject. Strengthen it starting with \"" + topic.getTitle() + "\".");
         }
 
         Subject subject = candidates.get(0);
-        Topic topic = firstIncomplete(subject, completedTopicIds);
-        long completed = topicRepository.findBySubjectIdAndActiveTrueOrderByDisplayOrderAsc(subject.getId())
-                .stream().filter(t -> completedTopicIds.contains(t.getId())).count();
-        long total = topicRepository.countBySubjectIdAndActiveTrue(subject.getId());
+        List<Topic> subjectTopics = topicsBySubject.getOrDefault(subject.getId(), List.of());
+        Topic topic = firstIncomplete(subject, topicsBySubject, completedTopicIds);
+        long completed = subjectTopics.stream().filter(t -> completedTopicIds.contains(t.getId())).count();
+        long total = subjectTopics.size();
 
         String reason = completed == 0
                 ? "Start your learning journey with the first topic in " + subject.getName() + "."
@@ -88,8 +88,8 @@ public class ClassroomRecommendationService {
         return new RecommendedTopicDTO(topic.getId(), subject.getId(), subject.getName(), topic.getTitle(), reason);
     }
 
-    private Topic firstIncomplete(Subject subject, Set<Long> completedTopicIds) {
-        return topicRepository.findBySubjectIdAndActiveTrueOrderByDisplayOrderAsc(subject.getId()).stream()
+    private Topic firstIncomplete(Subject subject, Map<Long, List<Topic>> topicsBySubject, Set<Long> completedTopicIds) {
+        return topicsBySubject.getOrDefault(subject.getId(), List.of()).stream()
                 .filter(topic -> !completedTopicIds.contains(topic.getId()))
                 .findFirst()
                 .orElseThrow();
