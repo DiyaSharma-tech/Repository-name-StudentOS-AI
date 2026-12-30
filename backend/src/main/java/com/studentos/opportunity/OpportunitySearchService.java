@@ -393,6 +393,12 @@ public class OpportunitySearchService {
     @Transactional(readOnly = true)
     public OpportunityDTO card(Long userId, Opportunity opportunity) {
         OpportunityMatchDTO match = matchService.match(userId, opportunity);
+        return card(userId, opportunity, match);
+    }
+
+    /** Build a card from a match result already computed by the caller. */
+    @Transactional(readOnly = true)
+    public OpportunityDTO card(Long userId, Opportunity opportunity, OpportunityMatchDTO match) {
         return toCard(userId, opportunity, match.overallMatch(), match.eligibilityStatus());
     }
 
