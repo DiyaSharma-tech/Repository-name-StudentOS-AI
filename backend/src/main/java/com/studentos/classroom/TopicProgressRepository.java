@@ -25,6 +25,12 @@ public interface TopicProgressRepository extends JpaRepository<TopicProgress, Lo
             "AND tp.topicId IN (SELECT t.id FROM Topic t WHERE t.active = true)")
     long countCompletedByUserInActiveTopics(@Param("userId") Long userId);
 
+    @Query("SELECT COUNT(tp) FROM TopicProgress tp " +
+            "WHERE tp.userId = :userId AND tp.completed = true " +
+            "AND tp.topicId IN (SELECT t.id FROM Topic t WHERE t.active = true " +
+            "AND t.subjectId IN (SELECT s.id FROM Subject s WHERE s.active = true))")
+    long countCompletedByUserInActiveSubjects(@Param("userId") Long userId);
+
     @Query("SELECT tp.topicId FROM TopicProgress tp " +
             "WHERE tp.userId = :userId AND tp.completed = true " +
             "AND tp.topicId IN (SELECT t.id FROM Topic t WHERE t.active = true)")
