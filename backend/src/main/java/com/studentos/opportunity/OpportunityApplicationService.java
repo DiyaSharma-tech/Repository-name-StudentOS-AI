@@ -252,11 +252,13 @@ public class OpportunityApplicationService {
     @Transactional
     public OpportunityApplicationDTO patch(Long userId, Long applicationId, PatchRequest request) {
         OpportunityApplication application = owned(userId, applicationId);
+        if (request != null && request.status() != null && !request.status().isBlank()) {
+            // addEvent appends the note together with the status-history entry.
+            // Do not overwrite it first, or the same note is appended twice.
+            return addEvent(userId, applicationId, new EventRequest(request.status(), request.notes()));
+        }
         if (request != null && request.notes() != null) {
             application.setNotes(clean(request.notes(), 4000, ""));
-        }
-        if (request != null && request.status() != null && !request.status().isBlank()) {
-            return addEvent(userId, applicationId, new EventRequest(request.status(), request.notes()));
         }
         applicationRepository.save(application);
         history(application, application.getStatus().name(), application.getStatus().name(), "Notes updated");
