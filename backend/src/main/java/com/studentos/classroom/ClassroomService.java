@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -40,10 +39,13 @@ public class ClassroomService {
     @Transactional(readOnly = true)
     public List<SubjectSummaryDTO> getSubjects(Long userId) {
         List<Subject> subjects = subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc();
-        Map<Long, Long> completedPerSubject = completedPerSubject(userId);
+        List<Topic> activeTopics = topicRepository.findAllByActiveTrueOrderBySubjectIdAscDisplayOrderAsc();
+        Map<Long, Long> totalPerSubject = activeTopics.stream()
+                .collect(Collectors.groupingBy(Topic::getSubjectId, Collectors.counting()));
+        Map<Long, Long> completedPerSubject = completedPerSubject(userId, activeTopics);
         return subjects.stream()
                 .map(subject -> {
-                    long total = topicRepository.countBySubjectIdAndActiveTrue(subject.getId());
+                    long total = totalPerSubject.getOrDefault(subject.getId(), 0L);
                     long completed = Math.min(completedPerSubject.getOrDefault(subject.getId(), 0L), total);
                     return new SubjectSummaryDTO(
                             subject.getId(), subject.getName(), subject.getCode(), subject.getDescription(),
@@ -97,20 +99,17 @@ public class ClassroomService {
                 resources);
     }
 
-    private Map<Long, Long> completedPerSubject(Long userId) {
-        Map<Long, Long> raw = topicProgressRepository.findCompletedActiveTopicIdsByUserId(userId).stream()
-                .collect(Collectors.groupingBy(
-                        id -> topicRepository.findById(id).map(Topic::getSubjectId).orElse(-1L),
-                        Collectors.counting()));
-        raw.remove(-1L);
-        return raw;
+    private Map<Long, Long> completedPerSubject(Long userId, List<Topic> activeTopics) {
+        java.util.Set<Long> completedIds = new java.util.HashSet<>(
+                topicProgressRepository.findCompletedActiveTopicIdsByUserId(userId));
+        return activeTopics.stream()
+                .filter(topic -> completedIds.contains(topic.getId()))
+                .collect(Collectors.groupingBy(Topic::getSubjectId, Collectors.counting()));
     }
 
     private Map<Long, TopicProgress> progressByTopic(Long userId, List<Long> topicIds) {
-        return topicIds.stream()
-                .map(id -> topicProgressRepository.findByUserIdAndTopicId(userId, id))
-                .filter(Optional::isPresent)
-                .map(Optional::get)
+        if (topicIds.isEmpty()) return Map.of();
+        return topicProgressRepository.findByUserIdAndTopicIdIn(userId, topicIds).stream()
                 .collect(Collectors.toMap(TopicProgress::getTopicId, Function.identity()));
     }
 
