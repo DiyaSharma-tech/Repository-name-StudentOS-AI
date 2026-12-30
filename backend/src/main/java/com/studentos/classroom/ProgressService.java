@@ -92,7 +92,7 @@ public class ProgressService {
         long total = subjects.stream()
                 .mapToLong(s -> topicRepository.countBySubjectIdAndActiveTrue(s.getId()))
                 .sum();
-        long completed = topicProgressRepository.countCompletedByUserInActiveTopics(userId);
+        long completed = topicProgressRepository.countCompletedByUserInActiveSubjects(userId);
         List<ClassroomSubjectProgressDTO> perSubject = subjects.stream()
                 .map(subject -> {
                     long sTotal = topicRepository.countBySubjectIdAndActiveTrue(subject.getId());
