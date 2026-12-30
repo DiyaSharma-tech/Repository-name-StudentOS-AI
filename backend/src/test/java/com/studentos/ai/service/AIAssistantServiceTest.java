@@ -85,6 +85,7 @@ class AIAssistantServiceTest {
         assertNotNull(response);
         assertTrue(response.message().contains("1"));
         assertEquals("PLACEMENT", response.intent());
+        verify(usageService).record(eq(userId), anyLong());
     }
 
     @Test
