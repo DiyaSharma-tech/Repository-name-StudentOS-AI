@@ -4,6 +4,7 @@ import com.studentos.achievement.AchievementService;
 import com.studentos.auth.User;
 import com.studentos.auth.UserRepository;
 import com.studentos.common.ResourceNotFoundException;
+import com.studentos.classroom.dto.ClassroomProgressDTO;
 import com.studentos.notification.EventNotificationService;
 import com.studentos.xp.XpService;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -35,6 +37,25 @@ class ProgressServiceTest {
         progressService = new ProgressService(topicRepository, subjectRepository,
                 topicProgressRepository, xpService, achievementService,
                 userRepository, eventNotificationService);
+    }
+
+    @Test
+    void overallProgressExcludesTopicsUnderInactiveSubjects() {
+        Subject activeSubject = new Subject();
+        activeSubject.setId(31L);
+        activeSubject.setName("Active");
+        when(subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc()).thenReturn(List.of(activeSubject));
+        when(topicRepository.countBySubjectIdAndActiveTrue(31L)).thenReturn(2L);
+        when(topicProgressRepository.countCompletedByUserInActiveSubjects(9L)).thenReturn(1L);
+        when(topicProgressRepository.countCompletedByUserInSubject(9L, 31L)).thenReturn(1L);
+
+        ClassroomProgressDTO result = progressService.getOverallProgress(9L);
+
+        org.junit.jupiter.api.Assertions.assertEquals(50, result.overallPercentage());
+        org.junit.jupiter.api.Assertions.assertEquals(1L, result.completedTopics());
+        org.junit.jupiter.api.Assertions.assertEquals(2L, result.totalTopics());
+        verify(topicProgressRepository).countCompletedByUserInActiveSubjects(9L);
+        verify(topicProgressRepository, never()).countCompletedByUserInActiveTopics(9L);
     }
 
     @Test
