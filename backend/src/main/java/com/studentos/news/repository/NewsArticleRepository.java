@@ -35,4 +35,7 @@ public interface NewsArticleRepository extends JpaRepository<NewsArticle, Long>,
     long countByStatus(NewsArticle.Status status);
 
     long countByCategory(NewsCategory category);
+
+    @Query("SELECT a.category, COUNT(a) FROM NewsArticle a GROUP BY a.category")
+    List<Object[]> countArticlesGroupedByCategory();
 }
