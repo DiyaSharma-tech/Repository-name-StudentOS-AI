@@ -19,6 +19,8 @@ public interface OpportunityApplicationRepository extends JpaRepository<Opportun
 
     Optional<OpportunityApplication> findByUserIdAndOpportunityId(Long userId, Long opportunityId);
 
+    List<OpportunityApplication> findByUserIdAndOpportunityIdIn(Long userId, List<Long> opportunityIds);
+
     Optional<OpportunityApplication> findByUserIdAndId(Long userId, Long id);
 
     List<OpportunityApplication> findByOpportunityId(Long opportunityId);
