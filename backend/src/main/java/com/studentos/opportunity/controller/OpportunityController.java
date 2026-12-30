@@ -191,7 +191,12 @@ public class OpportunityController {
     @PostMapping("/{opportunityId}/save")
     public ApiResponse<Void> save(@AuthenticationPrincipal UserPrincipal principal,
                                   @PathVariable Long opportunityId) {
-        requireOpportunity(opportunityId);
+        Opportunity opportunity = opportunityRepository.findById(opportunityId)
+                .orElseThrow(() -> new ResourceNotFoundException("Opportunity not found"));
+        if (opportunity.effectiveStatus(java.time.LocalDateTime.now()) != Opportunity.Status.ACTIVE) {
+            throw new com.studentos.common.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "Only active opportunities can be saved.");
+        }
         if (savedOpportunityRepository.existsByUserIdAndOpportunityId(principal.id(), opportunityId)) {
             return ApiResponse.successMessage("Already saved.");
         }
