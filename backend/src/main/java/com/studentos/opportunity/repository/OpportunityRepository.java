@@ -16,5 +16,8 @@ public interface OpportunityRepository extends JpaRepository<Opportunity, Long>,
 
     List<Opportunity> findByStatus(Opportunity.Status status);
 
+    List<Opportunity> findByStatusAndApplicationDeadlineBetween(
+            Opportunity.Status status, java.time.LocalDateTime start, java.time.LocalDateTime end);
+
     long countByStatus(Opportunity.Status status);
 }
