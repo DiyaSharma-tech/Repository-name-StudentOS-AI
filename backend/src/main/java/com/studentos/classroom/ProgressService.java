@@ -115,10 +115,8 @@ public class ProgressService {
 
     @Transactional(readOnly = true)
     public Map<Long, TopicProgress> getProgressMapForTopics(Long userId, List<Long> topicIds) {
-        return topicIds.stream()
-                .map(id -> topicProgressRepository.findByUserIdAndTopicId(userId, id))
-                .filter(java.util.Optional::isPresent)
-                .map(java.util.Optional::get)
+        if (topicIds.isEmpty()) return Map.of();
+        return topicProgressRepository.findByUserIdAndTopicIdIn(userId, topicIds).stream()
                 .collect(Collectors.toMap(TopicProgress::getTopicId, p -> p));
     }
 
