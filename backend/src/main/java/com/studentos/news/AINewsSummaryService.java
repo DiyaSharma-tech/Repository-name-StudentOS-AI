@@ -46,6 +46,9 @@ public class AINewsSummaryService {
         rateLimiter.check(userId, "summary");
         NewsArticle article = articleRepository.findById(articleId)
                 .orElseThrow(() -> new com.studentos.common.ResourceNotFoundException("Article not found"));
+        if (article.getStatus() != NewsArticle.Status.ACTIVE) {
+            throw new com.studentos.common.ResourceNotFoundException("Article is no longer available");
+        }
 
         StudentProfile profile = (userId != null) ? profileRepository.findByUserId(userId).orElse(null) : null;
         String careerGoal = profile != null && profile.getCareerGoal() != null ? profile.getCareerGoal() : "Software & Technology Careers";
