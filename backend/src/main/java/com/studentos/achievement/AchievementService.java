@@ -7,6 +7,7 @@ import com.studentos.coding.UserCodingProgressRepository;
 import com.studentos.roadmap.Roadmap;
 import com.studentos.roadmap.RoadmapMilestone;
 import com.studentos.roadmap.RoadmapMilestoneRepository;
+import com.studentos.roadmap.RoadmapMilestoneProgressProjection;
 import com.studentos.roadmap.RoadmapRepository;
 import com.studentos.notification.EventNotificationService;
 import org.springframework.stereotype.Service;
@@ -81,9 +82,10 @@ public class AchievementService {
     public void evaluateRoadmap(Long userId) {
         roadmapRepository.findFirstByUserIdAndStatusOrderByVersionDesc(userId, Roadmap.Status.ACTIVE)
                 .ifPresent(roadmap -> {
-                    long total = roadmapMilestoneRepository.countByRoadmapId(roadmap.getId());
-                    long completed = roadmapMilestoneRepository
-                            .countByRoadmapIdAndStatus(roadmap.getId(), RoadmapMilestone.Status.COMPLETED);
+                    RoadmapMilestoneProgressProjection progress = roadmapMilestoneRepository
+                            .getProgressCounts(roadmap.getId(), RoadmapMilestone.Status.COMPLETED);
+                    long total = progress.getTotal();
+                    long completed = progress.getCompleted();
                     if (total == 0) {
                         return;
                     }
