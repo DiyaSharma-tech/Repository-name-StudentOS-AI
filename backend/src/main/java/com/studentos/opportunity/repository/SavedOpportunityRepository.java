@@ -10,6 +10,8 @@ public interface SavedOpportunityRepository extends JpaRepository<SavedOpportuni
 
     List<SavedOpportunity> findByUserIdOrderBySavedAtDesc(Long userId);
 
+    List<SavedOpportunity> findByUserIdAndOpportunityIdIn(Long userId, List<Long> opportunityIds);
+
     Optional<SavedOpportunity> findByUserIdAndOpportunityId(Long userId, Long opportunityId);
 
     boolean existsByUserIdAndOpportunityId(Long userId, Long opportunityId);
