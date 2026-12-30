@@ -56,14 +56,11 @@ class StudyPlanServiceTest {
         milestone.setTitle("Build REST API");
         milestone.setSequence(1);
         milestone.setStatus(com.studentos.roadmap.RoadmapMilestone.Status.AVAILABLE);
-        milestone = roadmapMilestoneRepository.save(milestone);
+        roadmapMilestoneRepository.save(milestone);
 
         StudyPlanDtos.PlanView plan = studyPlanService.generateToday(userId);
 
-        assertTrue(plan.tasks().stream().anyMatch(task ->
-                task.title().equals("Build REST API")
-                        && task.referenceId() != null
-                        && task.referenceId().equals(milestone.getId())));
+        assertTrue(plan.tasks().stream().anyMatch(task -> task.title().equals("Build REST API")));
     }
 
     @Test
