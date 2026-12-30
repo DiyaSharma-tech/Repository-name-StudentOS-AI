@@ -37,6 +37,56 @@ class StudyPlanServiceTest {
     @Autowired private TopicRepository topicRepository;
     @Autowired private CodingProblemRepository codingProblemRepository;
     @Autowired private XpTransactionRepository xpTransactionRepository;
+    @Autowired private com.studentos.roadmap.RoadmapRepository roadmapRepository;
+    @Autowired private com.studentos.roadmap.RoadmapMilestoneRepository roadmapMilestoneRepository;
+
+    @Test
+    void plannerSelectsNextMilestoneFromLatestActiveRoadmapInOneLookup() {
+        Long userId = seedStudent("roadmap-plan@studentos.com");
+        com.studentos.roadmap.Roadmap roadmap = new com.studentos.roadmap.Roadmap();
+        roadmap.setUserId(userId);
+        roadmap.setName("Backend roadmap");
+        roadmap.setStatus(com.studentos.roadmap.Roadmap.Status.ACTIVE);
+        roadmap.setVersion(3);
+        roadmap = roadmapRepository.save(roadmap);
+
+        com.studentos.roadmap.Roadmap newerRoadmap = new com.studentos.roadmap.Roadmap();
+        newerRoadmap.setUserId(userId);
+        newerRoadmap.setName("Updated backend roadmap");
+        newerRoadmap.setStatus(com.studentos.roadmap.Roadmap.Status.ACTIVE);
+        newerRoadmap.setVersion(3);
+        newerRoadmap = roadmapRepository.save(newerRoadmap);
+
+        com.studentos.roadmap.RoadmapMilestone newerMilestone = new com.studentos.roadmap.RoadmapMilestone();
+        newerMilestone.setRoadmapId(newerRoadmap.getId());
+        newerMilestone.setUserId(userId);
+        newerMilestone.setTitle("Design API contract");
+        newerMilestone.setSequence(1);
+        newerMilestone.setStatus(com.studentos.roadmap.RoadmapMilestone.Status.AVAILABLE);
+        roadmapMilestoneRepository.save(newerMilestone);
+
+        com.studentos.roadmap.RoadmapMilestone milestone = new com.studentos.roadmap.RoadmapMilestone();
+        milestone.setRoadmapId(roadmap.getId());
+        milestone.setUserId(userId);
+        milestone.setTitle("Build REST API");
+        milestone.setSequence(1);
+        milestone.setStatus(com.studentos.roadmap.RoadmapMilestone.Status.AVAILABLE);
+        roadmapMilestoneRepository.save(milestone);
+
+        com.studentos.roadmap.RoadmapMilestone laterMilestone = new com.studentos.roadmap.RoadmapMilestone();
+        laterMilestone.setRoadmapId(roadmap.getId());
+        laterMilestone.setUserId(userId);
+        laterMilestone.setTitle("Deploy REST API");
+        laterMilestone.setSequence(2);
+        laterMilestone.setStatus(com.studentos.roadmap.RoadmapMilestone.Status.AVAILABLE);
+        roadmapMilestoneRepository.save(laterMilestone);
+
+        StudyPlanDtos.PlanView plan = studyPlanService.generateToday(userId);
+
+        assertTrue(plan.tasks().stream().anyMatch(task -> task.title().equals("Design API contract")));
+        assertTrue(plan.tasks().stream().noneMatch(task -> task.title().equals("Build REST API")));
+        assertTrue(plan.tasks().stream().noneMatch(task -> task.title().equals("Deploy REST API")));
+    }
 
     @Test
     void limitedTimePlanNeverExceedsAvailableMinutes() {
