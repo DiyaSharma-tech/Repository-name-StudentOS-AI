@@ -74,7 +74,7 @@ class OpportunityMatchServiceTest {
 
         when(requirementRepository.findByOpportunityId(1L)).thenReturn(Optional.of(req));
         when(profileRepository.findByUserId(userId)).thenReturn(Optional.of(profile));
-        when(resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)).thenReturn(Optional.empty());
+        when(resumeRepository.findFirstByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId)).thenReturn(Optional.empty());
         when(eligibilityService.check(eq(userId), any())).thenReturn(
                 new OpportunityEligibilityDTO(true, "ELIGIBLE", List.of())
         );
