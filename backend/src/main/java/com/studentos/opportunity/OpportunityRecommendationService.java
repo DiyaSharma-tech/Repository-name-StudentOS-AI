@@ -7,7 +7,6 @@ import com.studentos.opportunity.entity.Opportunity;
 import com.studentos.opportunity.entity.OpportunityRequirement;
 import com.studentos.opportunity.repository.OpportunityRepository;
 import com.studentos.opportunity.repository.OpportunityRequirementRepository;
-import com.studentos.opportunity.repository.SavedOpportunityRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -34,9 +33,7 @@ public class OpportunityRecommendationService {
     private final OpportunityRepository opportunityRepository;
     private final OpportunityRequirementRepository requirementRepository;
     private final OpportunityMatchService matchService;
-    private final OpportunityEligibilityService eligibilityService;
     private final OpportunitySearchService searchService;
-    private final SavedOpportunityRepository savedOpportunityRepository;
 
     private final int defaultLimit;
     private final int maxScan;
@@ -44,17 +41,13 @@ public class OpportunityRecommendationService {
     public OpportunityRecommendationService(OpportunityRepository opportunityRepository,
                                             OpportunityRequirementRepository requirementRepository,
                                             OpportunityMatchService matchService,
-                                            OpportunityEligibilityService eligibilityService,
                                             OpportunitySearchService searchService,
-                                            SavedOpportunityRepository savedOpportunityRepository,
                                             @Value("${studentos.opportunity.recommended.limit:8}") int defaultLimit,
                                             @Value("${studentos.opportunity.max-scan:400}") int maxScan) {
         this.opportunityRepository = opportunityRepository;
         this.requirementRepository = requirementRepository;
         this.matchService = matchService;
-        this.eligibilityService = eligibilityService;
         this.searchService = searchService;
-        this.savedOpportunityRepository = savedOpportunityRepository;
         this.defaultLimit = defaultLimit;
         this.maxScan = maxScan;
     }
@@ -175,19 +168,6 @@ public class OpportunityRecommendationService {
         return searchService.cardsForRecommendations(userId, ranked, similarityScores, Map.of());
     }
 
-    private OpportunityDTO toCard(Long userId, Opportunity o, int similarity, OpportunityRequirement req) {
-        String companyName = o.getCompanyId() == null ? null
-                : searchService.companyName(o.getCompanyId());
-        boolean saved = savedOpportunityRepository.existsByUserIdAndOpportunityId(userId, o.getId());
-        Long days = o.getApplicationDeadline() == null ? null
-                : java.time.temporal.ChronoUnit.DAYS.between(LocalDateTime.now().toLocalDate(),
-                        o.getApplicationDeadline().toLocalDate());
-        return OpportunityDTO.card(o, companyName, "ACTIVE",
-                req == null ? List.of() : req.getRequiredSkills(),
-                req == null ? List.of() : req.getPreferredSkills(),
-                days, saved, false, null, null, similarity);
-    }
-
     private List<String> reasons(Candidate c) {
         List<String> reasons = new ArrayList<>();
         switch (c.eligibility) {
@@ -215,20 +195,6 @@ public class OpportunityRecommendationService {
             }
         }
         return reasons;
-    }
-
-    private OpportunityDTO toCard(Long userId, Opportunity o, OpportunityMatchDTO match, String eligibility) {
-        OpportunityRequirement req = requirementRepository.findByOpportunityId(o.getId()).orElse(null);
-        String companyName = o.getCompanyId() == null ? null
-                : searchService.companyName(o.getCompanyId());
-        boolean saved = savedOpportunityRepository.existsByUserIdAndOpportunityId(userId, o.getId());
-        Long days = o.getApplicationDeadline() == null ? null
-                : java.time.temporal.ChronoUnit.DAYS.between(LocalDateTime.now().toLocalDate(),
-                        o.getApplicationDeadline().toLocalDate());
-        return OpportunityDTO.card(o, companyName, "ACTIVE",
-                req == null ? List.of() : req.getRequiredSkills(),
-                req == null ? List.of() : req.getPreferredSkills(),
-                days, saved, false, null, eligibility, match.overallMatch());
     }
 
     private static String capitalize(String value) {
