@@ -2,13 +2,11 @@ package com.studentos.news.dto;
 
 import com.studentos.news.entity.NewsCategory;
 import com.studentos.news.entity.NewsArticle;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDateTime;
 
 public record AdminNewsRequest(
-        @NotBlank(message = "Title is required")
         @Size(max = 300, message = "Title must not exceed 300 characters")
         String title,
 
@@ -20,7 +18,6 @@ public record AdminNewsRequest(
         @Size(max = 2000, message = "Summary must not exceed 2000 characters")
         String summary,
 
-        @NotBlank(message = "URL is required")
         @Size(max = 750, message = "URL must not exceed 750 characters")
         String url,
 
