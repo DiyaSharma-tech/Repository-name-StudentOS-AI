@@ -90,14 +90,20 @@ public class ProgressService {
     @Transactional(readOnly = true)
     public ClassroomProgressDTO getOverallProgress(Long userId) {
         List<Subject> subjects = subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc();
-        long total = subjects.stream()
-                .mapToLong(s -> topicRepository.countBySubjectIdAndActiveTrue(s.getId()))
-                .sum();
-        long completed = topicProgressRepository.countCompletedByUserInActiveTopics(userId);
+        List<Topic> activeTopics = topicRepository.findAllByActiveTrueOrderBySubjectIdAscDisplayOrderAsc();
+        java.util.Set<Long> completedIds = new java.util.HashSet<>(
+                topicProgressRepository.findCompletedActiveTopicIdsByUserId(userId));
+        Map<Long, Long> totalsBySubject = activeTopics.stream()
+                .collect(Collectors.groupingBy(Topic::getSubjectId, Collectors.counting()));
+        Map<Long, Long> completedBySubject = activeTopics.stream()
+                .filter(topic -> completedIds.contains(topic.getId()))
+                .collect(Collectors.groupingBy(Topic::getSubjectId, Collectors.counting()));
+        long total = activeTopics.size();
+        long completed = completedIds.size();
         List<ClassroomSubjectProgressDTO> perSubject = subjects.stream()
                 .map(subject -> {
-                    long sTotal = topicRepository.countBySubjectIdAndActiveTrue(subject.getId());
-                    long sCompleted = topicProgressRepository.countCompletedByUserInSubject(userId, subject.getId());
+                    long sTotal = totalsBySubject.getOrDefault(subject.getId(), 0L);
+                    long sCompleted = completedBySubject.getOrDefault(subject.getId(), 0L);
                     return new ClassroomSubjectProgressDTO(
                             subject.getId(), subject.getName(), sCompleted, sTotal,
                             percentage(sCompleted, sTotal));
@@ -113,10 +119,8 @@ public class ProgressService {
 
     @Transactional(readOnly = true)
     public Map<Long, TopicProgress> getProgressMapForTopics(Long userId, List<Long> topicIds) {
-        return topicIds.stream()
-                .map(id -> topicProgressRepository.findByUserIdAndTopicId(userId, id))
-                .filter(java.util.Optional::isPresent)
-                .map(java.util.Optional::get)
+        if (topicIds.isEmpty()) return Map.of();
+        return topicProgressRepository.findByUserIdAndTopicIdIn(userId, topicIds).stream()
                 .collect(Collectors.toMap(TopicProgress::getTopicId, p -> p));
     }
 
