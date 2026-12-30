@@ -18,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -76,6 +77,106 @@ class StudyPlanServiceTest {
         assertTrue(taskRepository.findByUserIdAndTargetDateBetweenOrderByTargetDateAscPriorityDescIdAsc(
                         userId, plan.date().plusDays(1), plan.date().plusDays(2))
                 .stream().anyMatch(t -> t.getRescheduledFrom() != null));
+    }
+
+    @Test
+    void rescheduleSearchesUntilItFindsADayWithEnoughCapacity() {
+        Long userId = seedStudent("reschedule-capacity@studentos.com");
+        setPreference(userId, 120);
+        LocalDate today = java.time.LocalDate.now();
+
+        StudyPlan originalPlan = new StudyPlan();
+        originalPlan.setUserId(userId);
+        originalPlan.setPlanDate(today);
+        originalPlan.setWeekStart(today.with(java.time.DayOfWeek.MONDAY));
+        originalPlan.setAvailableMinutes(120);
+        originalPlan.setPlannedMinutes(30);
+        originalPlan.setStrategy("Test plan");
+        originalPlan = planRepository.save(originalPlan);
+
+        StudyTask skipped = new StudyTask();
+        skipped.setPlanId(originalPlan.getId());
+        skipped.setUserId(userId);
+        skipped.setTargetDate(today);
+        skipped.setTitle("Skipped study task");
+        skipped.setType(StudyTask.Type.LEARNING);
+        skipped.setDescription("Test rescheduling");
+        skipped.setEstimatedMinutes(30);
+        skipped.setPriority(StudyTask.Priority.MEDIUM);
+        skipped.setSource(StudyTask.Source.CLASSROOM);
+        skipped.setStatus(StudyTask.Status.NOT_STARTED);
+        skipped.setReferenceType("TOPIC");
+        skipped.setReferenceId(9001L);
+        skipped = taskRepository.save(skipped);
+
+        for (int offset = 1; offset <= 2; offset++) {
+            LocalDate busyDate = today.plusDays(offset);
+            StudyPlan busyPlan = new StudyPlan();
+            busyPlan.setUserId(userId);
+            busyPlan.setPlanDate(busyDate);
+            busyPlan.setWeekStart(busyDate.with(java.time.DayOfWeek.MONDAY));
+            busyPlan.setAvailableMinutes(120);
+            busyPlan.setPlannedMinutes(120);
+            busyPlan.setStrategy("Busy day");
+            busyPlan = planRepository.save(busyPlan);
+
+            StudyTask busyTask = new StudyTask();
+            busyTask.setPlanId(busyPlan.getId());
+            busyTask.setUserId(userId);
+            busyTask.setTargetDate(busyDate);
+            busyTask.setTitle("Existing full-day task");
+            busyTask.setType(StudyTask.Type.CODING);
+            busyTask.setDescription("Occupies all available time");
+            busyTask.setEstimatedMinutes(120);
+            busyTask.setPriority(StudyTask.Priority.HIGH);
+            busyTask.setSource(StudyTask.Source.CODING);
+            busyTask.setStatus(StudyTask.Status.NOT_STARTED);
+            taskRepository.save(busyTask);
+        }
+
+        studyPlanService.skipTask(userId, skipped.getId(), "No time today");
+
+        StudyTask moved = taskRepository.findByUserIdAndTargetDateBetweenOrderByTargetDateAscPriorityDescIdAsc(
+                        userId, today.plusDays(1), today.plusDays(3)).stream()
+                .filter(task -> today.equals(task.getRescheduledFrom()))
+                .findFirst().orElseThrow();
+        assertEquals(today.plusDays(3), moved.getTargetDate());
+    }
+
+    @Test
+    void rescheduleHandlesTaskLongerThanUpdatedDailyPreference() {
+        Long userId = seedStudent("reschedule-long-task@studentos.com");
+        setPreference(userId, 30);
+        LocalDate today = LocalDate.now();
+
+        StudyPlan originalPlan = new StudyPlan();
+        originalPlan.setUserId(userId);
+        originalPlan.setPlanDate(today);
+        originalPlan.setWeekStart(today.with(java.time.DayOfWeek.MONDAY));
+        originalPlan.setAvailableMinutes(30);
+        originalPlan.setPlannedMinutes(45);
+        originalPlan.setStrategy("Test plan");
+        originalPlan = planRepository.save(originalPlan);
+
+        StudyTask task = new StudyTask();
+        task.setPlanId(originalPlan.getId());
+        task.setUserId(userId);
+        task.setTargetDate(today);
+        task.setTitle("Previously planned longer task");
+        task.setType(StudyTask.Type.LEARNING);
+        task.setDescription("Preference changed after task creation");
+        task.setEstimatedMinutes(45);
+        task.setPriority(StudyTask.Priority.MEDIUM);
+        task.setSource(StudyTask.Source.CLASSROOM);
+        task.setStatus(StudyTask.Status.NOT_STARTED);
+        task.setReferenceType("TOPIC");
+        task.setReferenceId(9002L);
+        task = taskRepository.save(task);
+
+        studyPlanService.skipTask(userId, task.getId(), "Reschedule");
+
+        StudyPlan nextPlan = planRepository.findByUserIdAndPlanDate(userId, today.plusDays(1)).orElseThrow();
+        assertEquals(45, nextPlan.getAvailableMinutes());
     }
 
     @Test

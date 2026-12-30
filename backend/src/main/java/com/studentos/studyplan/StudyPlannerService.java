@@ -432,13 +432,21 @@ public class StudyPlannerService {
 
     private void reschedule(StudyTask skipped) {
         LocalDate target = skipped.getTargetDate().plusDays(1);
-        StudyPlan plan = findOrCreateReschedulePlan(skipped.getUserId(), target);
-        int planned = taskRepository.findByPlanIdOrderByPriorityDescIdAsc(plan.getId()).stream()
-                .filter(t -> t.getStatus() != StudyTask.Status.SKIPPED)
-                .mapToInt(StudyTask::getEstimatedMinutes).sum();
-        if (planned + skipped.getEstimatedMinutes() > plan.getAvailableMinutes()) {
-            target = target.plusDays(1);
+        StudyPlan plan;
+        while (true) {
             plan = findOrCreateReschedulePlan(skipped.getUserId(), target);
+            int planned = taskRepository.findByPlanIdOrderByPriorityDescIdAsc(plan.getId()).stream()
+                    .filter(t -> t.getStatus() != StudyTask.Status.SKIPPED)
+                    .mapToInt(StudyTask::getEstimatedMinutes).sum();
+            if (planned == 0 && skipped.getEstimatedMinutes() > plan.getAvailableMinutes()) {
+                plan.setAvailableMinutes(skipped.getEstimatedMinutes());
+                planRepository.save(plan);
+                break;
+            }
+            if (planned + skipped.getEstimatedMinutes() <= plan.getAvailableMinutes()) {
+                break;
+            }
+            target = target.plusDays(1);
         }
         StudyTask copy = new StudyTask();
         copy.setPlanId(plan.getId());
