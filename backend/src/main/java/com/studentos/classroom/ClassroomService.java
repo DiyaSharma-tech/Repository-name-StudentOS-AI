@@ -9,15 +9,14 @@ import com.studentos.common.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Read-side classroom catalog: subjects, topics, resources, and the
- * authenticated student's progress mixed in.
+ * Classroom catalog and authenticated-student progress.
  */
 @Service
 public class ClassroomService {
@@ -40,10 +39,18 @@ public class ClassroomService {
     @Transactional(readOnly = true)
     public List<SubjectSummaryDTO> getSubjects(Long userId) {
         List<Subject> subjects = subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc();
+        if (subjects.isEmpty()) {
+            return List.of();
+        }
+        List<Long> subjectIds = subjects.stream().map(Subject::getId).toList();
+        Map<Long, Long> topicCounts = topicRepository.findActiveTopicCountsBySubjectIds(subjectIds).stream()
+                .collect(Collectors.toMap(
+                        row -> ((Number) row[0]).longValue(),
+                        row -> ((Number) row[1]).longValue()));
         Map<Long, Long> completedPerSubject = completedPerSubject(userId);
         return subjects.stream()
                 .map(subject -> {
-                    long total = topicRepository.countBySubjectIdAndActiveTrue(subject.getId());
+                    long total = topicCounts.getOrDefault(subject.getId(), 0L);
                     long completed = Math.min(completedPerSubject.getOrDefault(subject.getId(), 0L), total);
                     return new SubjectSummaryDTO(
                             subject.getId(), subject.getName(), subject.getCode(), subject.getDescription(),
@@ -78,13 +85,28 @@ public class ClassroomService {
                 percentage(completed, topics.size()), completed, topics.size(), topicDTOs);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public TopicDetailDTO getTopic(Long userId, Long topicId) {
         Topic topic = topicRepository.findByIdAndActiveTrue(topicId)
                 .orElseThrow(() -> new ResourceNotFoundException("Topic not found"));
         Subject subject = subjectRepository.findByIdAndActiveTrue(topic.getSubjectId())
                 .orElseThrow(() -> new ResourceNotFoundException("Subject not found"));
-        TopicProgress progress = topicProgressRepository.findByUserIdAndTopicId(userId, topicId).orElse(null);
+
+        LocalDateTime now = LocalDateTime.now();
+        TopicProgress progress = topicProgressRepository.findByUserIdAndTopicId(userId, topicId)
+                .orElseGet(() -> {
+                    TopicProgress fresh = new TopicProgress();
+                    fresh.setUserId(userId);
+                    fresh.setTopicId(topicId);
+                    fresh.setStartedAt(now);
+                    return fresh;
+                });
+        if (progress.getStartedAt() == null) {
+            progress.setStartedAt(now);
+        }
+        progress.setLastAccessedAt(now);
+        topicProgressRepository.save(progress);
+
         List<ResourceDTO> resources = learningResourceRepository.findByTopicIdOrderByDisplayOrderAsc(topicId)
                 .stream()
                 .map(r -> new ResourceDTO(r.getId(), r.getTitle(), r.getType().name(), r.getUrl(), r.getDescription()))
@@ -93,24 +115,22 @@ public class ClassroomService {
                 topic.getId(), topic.getTitle(), topic.getDescription(), topic.getContent(),
                 topic.getDifficulty().name(), topic.getEstimatedMinutes(),
                 subject.getId(), subject.getName(),
-                isCompleted(progress), progress == null ? 0 : progress.getProgressPercentage(),
+                isCompleted(progress), progress.getProgressPercentage(),
                 resources);
     }
 
     private Map<Long, Long> completedPerSubject(Long userId) {
-        Map<Long, Long> raw = topicProgressRepository.findCompletedActiveTopicIdsByUserId(userId).stream()
-                .collect(Collectors.groupingBy(
-                        id -> topicRepository.findById(id).map(Topic::getSubjectId).orElse(-1L),
-                        Collectors.counting()));
-        raw.remove(-1L);
-        return raw;
+        return topicProgressRepository.findCompletedTopicCountsBySubjectId(userId).stream()
+                .collect(Collectors.toMap(
+                        row -> ((Number) row[0]).longValue(),
+                        row -> ((Number) row[1]).longValue()));
     }
 
     private Map<Long, TopicProgress> progressByTopic(Long userId, List<Long> topicIds) {
-        return topicIds.stream()
-                .map(id -> topicProgressRepository.findByUserIdAndTopicId(userId, id))
-                .filter(Optional::isPresent)
-                .map(Optional::get)
+        if (topicIds.isEmpty()) {
+            return Map.of();
+        }
+        return topicProgressRepository.findByUserIdAndTopicIdIn(userId, topicIds).stream()
                 .collect(Collectors.toMap(TopicProgress::getTopicId, Function.identity()));
     }
 

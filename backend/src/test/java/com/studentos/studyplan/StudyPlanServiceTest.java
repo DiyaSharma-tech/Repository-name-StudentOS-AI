@@ -6,6 +6,8 @@ import com.studentos.classroom.Subject;
 import com.studentos.classroom.SubjectRepository;
 import com.studentos.classroom.Topic;
 import com.studentos.classroom.TopicRepository;
+import com.studentos.classroom.TopicProgress;
+import com.studentos.classroom.TopicProgressRepository;
 import com.studentos.coding.CodingProblem;
 import com.studentos.coding.CodingProblemRepository;
 import com.studentos.common.ApiException;
@@ -18,6 +20,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -35,6 +38,7 @@ class StudyPlanServiceTest {
     @Autowired private ProfileRepository profileRepository;
     @Autowired private SubjectRepository subjectRepository;
     @Autowired private TopicRepository topicRepository;
+    @Autowired private TopicProgressRepository topicProgressRepository;
     @Autowired private CodingProblemRepository codingProblemRepository;
     @Autowired private XpTransactionRepository xpTransactionRepository;
 
@@ -60,6 +64,38 @@ class StudyPlanServiceTest {
 
         assertTrue(plan.tasks().stream().anyMatch(t -> t.title().contains("AI Identity")));
         assertTrue(plan.tasks().stream().anyMatch(t -> t.type() == StudyTask.Type.LEARNING));
+    }
+
+    @Test
+    void plannerResumesMostRecentlyAccessedIncompleteClassroomTopic() {
+        Long userId = seedStudent("resume-planner@studentos.com");
+        seedClassroom();
+
+        Subject subject = subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc().get(0);
+        Topic firstTopic = topicRepository.findBySubjectIdAndActiveTrueOrderByDisplayOrderAsc(subject.getId()).get(0);
+        Topic recentlyOpened = new Topic();
+        recentlyOpened.setSubjectId(subject.getId());
+        recentlyOpened.setTitle("Recently opened topic");
+        recentlyOpened.setDescription("Continue this topic");
+        recentlyOpened.setContent("Learning content");
+        recentlyOpened.setEstimatedMinutes(30);
+        recentlyOpened.setDisplayOrder(2);
+        recentlyOpened = topicRepository.save(recentlyOpened);
+        Long recentlyOpenedId = recentlyOpened.getId();
+
+        TopicProgress progress = new TopicProgress();
+        progress.setUserId(userId);
+        progress.setTopicId(recentlyOpenedId);
+        progress.setStartedAt(LocalDateTime.now().minusMinutes(20));
+        progress.setLastAccessedAt(LocalDateTime.now().minusMinutes(2));
+        topicProgressRepository.save(progress);
+
+        StudyPlanDtos.PlanView plan = studyPlanService.generateToday(userId);
+
+        assertTrue(plan.tasks().stream().anyMatch(task ->
+                task.type() == StudyTask.Type.LEARNING
+                        && task.title().equals("Recently opened topic")
+                        && task.actionUrl().equals("/topic.html?id=" + recentlyOpenedId)));
     }
 
     @Test

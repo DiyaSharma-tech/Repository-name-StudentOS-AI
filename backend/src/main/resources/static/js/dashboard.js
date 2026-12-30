@@ -32,6 +32,7 @@ async function loadDashboard() {
     loadPersonalization();
     renderResume(data.resume);
     renderLearning(data.learning);
+    loadClassroomResume();
     renderCoding(data.coding);
     renderRoadmap(data.roadmap);
     renderPlacement(data.placement);
@@ -536,3 +537,28 @@ document.getElementById("logout-btn").addEventListener("click", () => {
 });
 
 setInterval(loadNotificationSummary, 60000);
+
+function loadClassroomResume() {
+  const el = document.getElementById("continue-learning-content");
+  api.get("/api/classroom/recommendation")
+    .then((res) => {
+      const rec = res.data;
+      if (!rec || rec.topicId == null) {
+        fallback(el, rec?.reason || "Open your classroom to start learning.");
+        return;
+      }
+      const topicId = Number(rec.topicId);
+      if (!Number.isSafeInteger(topicId) || topicId <= 0) {
+        fallback(el, "Your next topic is unavailable. Open Classroom to continue.");
+        return;
+      }
+      el.innerHTML = `
+        <div class="focus-block">
+          <div class="focus-kicker">${escapeHtml(rec.subjectName || "Your classroom")}</div>
+          <h3>${escapeHtml(rec.topicTitle || "Continue your topic")}</h3>
+          <p>${escapeHtml(rec.reason || "Pick up where you left off.")}</p>
+          <a class="focus-action" href="/topic.html?id=${topicId}">Continue Learning</a>
+        </div>`;
+    })
+    .catch(() => fallback(el, "Learning resume is unavailable right now. Open Classroom to find your next topic."));
+}

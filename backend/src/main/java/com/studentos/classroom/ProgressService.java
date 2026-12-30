@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -90,19 +91,35 @@ public class ProgressService {
     @Transactional(readOnly = true)
     public ClassroomProgressDTO getOverallProgress(Long userId) {
         List<Subject> subjects = subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc();
-        long total = subjects.stream()
-                .mapToLong(s -> topicRepository.countBySubjectIdAndActiveTrue(s.getId()))
-                .sum();
-        long completed = topicProgressRepository.countCompletedByUserInActiveTopics(userId);
+        if (subjects.isEmpty()) {
+            return new ClassroomProgressDTO(0, 0, 0, List.of());
+        }
+        List<Long> subjectIds = subjects.stream().map(Subject::getId).toList();
+        Map<Long, Long> topicCounts = topicRepository.findActiveTopicCountsBySubjectIds(subjectIds).stream()
+                .collect(Collectors.toMap(
+                        row -> ((Number) row[0]).longValue(),
+                        row -> ((Number) row[1]).longValue()));
+        Map<Long, Long> completedCounts = topicProgressRepository.findCompletedTopicCountsBySubjectId(userId).stream()
+                .collect(Collectors.toMap(
+                        row -> ((Number) row[0]).longValue(),
+                        row -> ((Number) row[1]).longValue()));
+
+        long total = 0;
+        long completed = 0;
         List<ClassroomSubjectProgressDTO> perSubject = subjects.stream()
                 .map(subject -> {
-                    long sTotal = topicRepository.countBySubjectIdAndActiveTrue(subject.getId());
-                    long sCompleted = topicProgressRepository.countCompletedByUserInSubject(userId, subject.getId());
+                    long subjectTotal = topicCounts.getOrDefault(subject.getId(), 0L);
+                    long subjectCompleted = Math.min(
+                            completedCounts.getOrDefault(subject.getId(), 0L), subjectTotal);
                     return new ClassroomSubjectProgressDTO(
-                            subject.getId(), subject.getName(), sCompleted, sTotal,
-                            percentage(sCompleted, sTotal));
+                            subject.getId(), subject.getName(), subjectCompleted, subjectTotal,
+                            percentage(subjectCompleted, subjectTotal));
                 })
                 .toList();
+        for (ClassroomSubjectProgressDTO subjectProgress : perSubject) {
+            total += subjectProgress.totalTopics();
+            completed += subjectProgress.completedTopics();
+        }
         return new ClassroomProgressDTO(percentage(completed, total), completed, total, perSubject);
     }
 
@@ -113,10 +130,10 @@ public class ProgressService {
 
     @Transactional(readOnly = true)
     public Map<Long, TopicProgress> getProgressMapForTopics(Long userId, List<Long> topicIds) {
-        return topicIds.stream()
-                .map(id -> topicProgressRepository.findByUserIdAndTopicId(userId, id))
-                .filter(java.util.Optional::isPresent)
-                .map(java.util.Optional::get)
+        if (topicIds == null || topicIds.isEmpty()) {
+            return Map.of();
+        }
+        return topicProgressRepository.findByUserIdAndTopicIdIn(userId, topicIds).stream()
                 .collect(Collectors.toMap(TopicProgress::getTopicId, p -> p));
     }
 

@@ -44,6 +44,52 @@ function escapeHtml(text) {
     .replace(/"/g, "&quot;");
 }
 
+/**
+ * Render topic HTML through a strict element/attribute allowlist.
+ * Topic content may be authored or imported, so never trust it as raw HTML.
+ */
+function sanitizeTopicContent(html) {
+  const allowedTags = new Set([
+    "P", "BR", "STRONG", "B", "EM", "I", "U", "UL", "OL", "LI",
+    "H1", "H2", "H3", "H4", "BLOCKQUOTE", "PRE", "CODE", "A", "HR"
+  ]);
+  const parsed = new DOMParser().parseFromString(String(html), "text/html");
+
+  function cleanNode(node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return document.createTextNode(node.textContent || "");
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE || !allowedTags.has(node.tagName)) {
+      const fragment = document.createDocumentFragment();
+      node.childNodes.forEach((child) => fragment.append(cleanNode(child)));
+      return fragment;
+    }
+
+    const clean = document.createElement(node.tagName.toLowerCase());
+    if (node.tagName === "A") {
+      const href = node.getAttribute("href");
+      if (href) {
+        try {
+          const url = new URL(href, window.location.origin);
+          if (url.protocol === "https:" || url.protocol === "http:") {
+            clean.setAttribute("href", url.href);
+            clean.setAttribute("target", "_blank");
+            clean.setAttribute("rel", "noopener noreferrer");
+          }
+        } catch {
+          // Invalid links are rendered as plain text.
+        }
+      }
+    }
+    node.childNodes.forEach((child) => clean.append(cleanNode(child)));
+    return clean;
+  }
+
+  const fragment = document.createDocumentFragment();
+  parsed.body.childNodes.forEach((node) => fragment.append(cleanNode(node)));
+  return fragment;
+}
+
 function difficultyClass(difficulty) {
   return String(difficulty || "").toLowerCase();
 }
@@ -97,7 +143,8 @@ function renderTopic(t) {
 
   document.getElementById("topic-pct").textContent = `${t.progressPercentage}%`;
   document.getElementById("topic-bar").style.width = `${t.progressPercentage}%`;
-  document.getElementById("topic-content").innerHTML = t.content || "";
+  const contentEl = document.getElementById("topic-content");
+  contentEl.replaceChildren(sanitizeTopicContent(t.content || ""));
 
   const btn = document.getElementById("complete-btn");
   if (t.completed) {
@@ -109,6 +156,32 @@ function renderTopic(t) {
   }
 
   renderResources(t.resources || []);
+  if (t.completed) loadNextStep();
+}
+
+async function loadNextStep() {
+  const card = document.getElementById("next-step-card");
+  const link = document.getElementById("next-step-link");
+  const detail = document.getElementById("next-step-detail");
+  card.classList.add("hidden");
+  try {
+    const response = await api.get("/api/classroom/recommendation");
+    const recommendation = response.data;
+    const nextId = Number(recommendation?.topicId);
+    if (!Number.isSafeInteger(nextId) || nextId <= 0 || nextId === Number(currentTopic?.id)) {
+      detail.textContent = recommendation?.reason || "You are all caught up in your classroom.";
+      card.classList.remove("hidden");
+      link.classList.add("hidden");
+      return;
+    }
+    link.href = `/topic.html?id=${nextId}`;
+    link.textContent = `Continue: ${recommendation.topicTitle || "Next topic"}`;
+    detail.textContent = recommendation.reason || "Your next recommended learning step is ready.";
+    link.classList.remove("hidden");
+    card.classList.remove("hidden");
+  } catch {
+    // Completion remains successful even if the recommendation service is unavailable.
+  }
 }
 
 function renderResources(resources) {
@@ -160,6 +233,7 @@ async function completeTopic() {
       toast.textContent = "Already completed — no extra XP.";
     }
     toast.classList.remove("hidden");
+    await loadNextStep();
   } catch (err) {
     toast.textContent = err.message || "Could not complete the topic.";
     toast.classList.remove("hidden");
