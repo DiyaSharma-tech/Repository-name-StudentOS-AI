@@ -528,9 +528,8 @@ public class StudyPlannerService {
 
     private void markOverdue(Long userId) {
         LocalDate today = LocalDate.now();
-        taskRepository.findByUserIdAndTargetDateBetweenOrderByTargetDateAscPriorityDescIdAsc(userId, today.minusDays(30), today.minusDays(1))
-                .stream()
-                .filter(t -> t.getStatus() == StudyTask.Status.NOT_STARTED || t.getStatus() == StudyTask.Status.IN_PROGRESS)
+        taskRepository.findByUserIdAndTargetDateBeforeAndStatusIn(userId, today,
+                        List.of(StudyTask.Status.NOT_STARTED, StudyTask.Status.IN_PROGRESS))
                 .forEach(t -> {
                     t.setStatus(StudyTask.Status.OVERDUE);
                     taskRepository.save(t);
