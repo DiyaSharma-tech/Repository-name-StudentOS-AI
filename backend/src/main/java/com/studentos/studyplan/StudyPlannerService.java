@@ -335,7 +335,7 @@ public class StudyPlannerService {
     }
 
     private void addResumeCandidate(Long userId, List<Candidate> list) {
-        Optional<Resume> resume = resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId);
+        Optional<Resume> resume = resumeRepository.findFirstByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId);
         if (resume.isEmpty()) {
             list.add(candidate("Create or upload resume", StudyTask.Type.RESUME,
                     "Create a resume so StudentOS can analyze readiness.",
@@ -484,7 +484,7 @@ public class StudyPlannerService {
         if (codingSubmissionRepository.countSolvedByUserId(userId) < 10) {
             goals.add(goal(userId, "Solve 3 coding problems", "Build DSA consistency from current coding baseline.", WeeklyGoal.Type.CODING, 3, start, end));
         }
-        resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)
+        resumeRepository.findFirstByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId)
                 .filter(r -> r.getAtsScore() == null || r.getAtsScore() < 75)
                 .ifPresentOrElse(r -> goals.add(goal(userId, "Improve resume score", "Complete one resume improvement session.", WeeklyGoal.Type.RESUME, 1, start, end)),
                         () -> roadmapRepository.findFirstByUserIdAndStatusOrderByVersionDesc(userId, Roadmap.Status.ACTIVE)
