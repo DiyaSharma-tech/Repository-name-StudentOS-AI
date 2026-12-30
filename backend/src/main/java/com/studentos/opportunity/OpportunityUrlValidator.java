@@ -5,8 +5,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
+import java.net.URI;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Server-side external URL validation (US-OPP-49/50/71/86). Only https:// is
@@ -20,7 +23,10 @@ public class OpportunityUrlValidator {
 
     public OpportunityUrlValidator(
             @Value("${studentos.opportunity.allowed-url-schemes:https}") String allowedSchemes) {
-        this.allowedSchemes = Set.of(allowedSchemes.split(","));
+        this.allowedSchemes = Arrays.stream(allowedSchemes.split(","))
+                .map(value -> value.trim().toLowerCase(Locale.ROOT))
+                .filter(value -> !value.isEmpty())
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     /**
@@ -30,16 +36,27 @@ public class OpportunityUrlValidator {
     public String validateOrNull(String url) {
         if (url == null || url.isBlank()) return null;
         String trimmed = url.trim();
-        int colon = trimmed.indexOf(':');
-        if (colon <= 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid application URL.");
+        try {
+            URI uri = URI.create(trimmed);
+            String scheme = uri.getScheme();
+            if (scheme == null || !allowedSchemes.contains(scheme.toLowerCase(Locale.ROOT))) {
+                throw new ApiException(HttpStatus.BAD_REQUEST,
+                        "Only configured HTTP/HTTPS application URLs are allowed.");
+            }
+            if (uri.getHost() == null || uri.getHost().isBlank()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid application URL: missing host.");
+            }
+            if (uri.getUserInfo() != null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST,
+                        "Invalid application URL: embedded credentials are not allowed.");
+            }
+            if (uri.getPort() > 65535) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid application URL: port is out of range.");
+            }
+            return trimmed;
+        } catch (IllegalArgumentException ex) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Malformed application URL.");
         }
-        String scheme = trimmed.substring(0, colon).toLowerCase(Locale.ROOT);
-        if (!allowedSchemes.contains(scheme)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "Only https:// application URLs are allowed.");
-        }
-        return trimmed;
     }
 
     /** Throws 400 if the stored URL is missing or unsafe (used at serve time). */

@@ -28,4 +28,24 @@ class OpportunityUrlValidatorTest {
         assertThrows(ApiException.class, () -> validator.requireSafe("file:///tmp/apply"));
         assertThrows(ApiException.class, () -> validator.requireSafe("http://example.com/apply"));
     }
+
+    @Test
+    void rejectsMalformedUrlsMissingHostsCredentialsAndInvalidPorts() {
+        OpportunityUrlValidator validator = new OpportunityUrlValidator("https");
+
+        assertThrows(ApiException.class, () -> validator.requireSafe("https:///missing-host"));
+        assertThrows(ApiException.class, () -> validator.requireSafe("https://user:pass@example.com/apply"));
+        assertThrows(ApiException.class, () -> validator.requireSafe("https://example.com:70000/apply"));
+        assertThrows(ApiException.class, () -> validator.requireSafe("https://exa mple.com/apply"));
+    }
+
+    @Test
+    void trimsAndNormalizesConfiguredSchemes() {
+        OpportunityUrlValidator validator = new OpportunityUrlValidator(" HTTPS , http ");
+
+        assertEquals("HTTPS://careers.example.com/apply",
+                validator.requireSafe("HTTPS://careers.example.com/apply"));
+        assertEquals("http://careers.example.com/apply",
+                validator.requireSafe("http://careers.example.com/apply"));
+    }
 }
