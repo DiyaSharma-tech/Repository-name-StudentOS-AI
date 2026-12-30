@@ -335,7 +335,7 @@ public class StudyPlannerService {
     }
 
     private void addResumeCandidate(Long userId, List<Candidate> list) {
-        Optional<Resume> resume = resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId);
+        Optional<Resume> resume = resumeRepository.findFirstByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId);
         if (resume.isEmpty()) {
             list.add(candidate("Create or upload resume", StudyTask.Type.RESUME,
                     "Create a resume so StudentOS can analyze readiness.",
