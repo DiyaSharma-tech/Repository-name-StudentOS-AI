@@ -36,7 +36,55 @@ class StudyPlanServiceTest {
     @Autowired private SubjectRepository subjectRepository;
     @Autowired private TopicRepository topicRepository;
     @Autowired private CodingProblemRepository codingProblemRepository;
+    @Autowired private com.studentos.classroom.TopicProgressRepository topicProgressRepository;
     @Autowired private XpTransactionRepository xpTransactionRepository;
+
+    @Test
+    void classroomPlannerSelectsFirstIncompleteTopicAcrossSubjects() {
+        Long userId = seedStudent("classroom-order@studentos.com");
+        Subject first = new Subject();
+        first.setName("Algorithms");
+        first.setCode("ALG-" + System.nanoTime());
+        first.setDescription("Algorithms");
+        first.setDisplayOrder(1);
+        first = subjectRepository.save(first);
+        Topic completed = new Topic();
+        completed.setSubjectId(first.getId());
+        completed.setTitle("Completed topic");
+        completed.setDescription("Done");
+        completed.setContent("Done");
+        completed.setEstimatedMinutes(25);
+        completed.setDisplayOrder(1);
+        completed = topicRepository.save(completed);
+
+        Subject second = new Subject();
+        second.setName("Databases");
+        second.setCode("DB-" + System.nanoTime());
+        second.setDescription("Databases");
+        second.setDisplayOrder(2);
+        second = subjectRepository.save(second);
+        Topic next = new Topic();
+        next.setSubjectId(second.getId());
+        next.setTitle("SQL joins");
+        next.setDescription("Joins");
+        next.setContent("Inner and outer joins");
+        next.setEstimatedMinutes(30);
+        next.setDisplayOrder(1);
+        topicRepository.save(next);
+
+        TopicProgress progress = new TopicProgress();
+        progress.setUserId(userId);
+        progress.setTopicId(completed.getId());
+        progress.setCompleted(true);
+        progress.setProgressPercentage(100);
+        // Progress is persisted through the repository to mirror a completed classroom lesson.
+        topicProgressRepository.save(progress);
+
+        StudyPlanDtos.PlanView plan = studyPlanService.generateToday(userId);
+
+        assertTrue(plan.tasks().stream().anyMatch(task -> task.title().equals("SQL joins")));
+        assertFalse(plan.tasks().stream().anyMatch(task -> task.title().equals("Completed topic")));
+    }
 
     @Test
     void limitedTimePlanNeverExceedsAvailableMinutes() {

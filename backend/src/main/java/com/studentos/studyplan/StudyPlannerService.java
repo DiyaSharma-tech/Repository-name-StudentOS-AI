@@ -285,20 +285,13 @@ public class StudyPlannerService {
     }
 
     private void addClassroomCandidate(Long userId, List<Candidate> list) {
-        Set<Long> completed = new HashSet<>(topicProgressRepository.findCompletedActiveTopicIdsByUserId(userId));
-        for (Subject subject : subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc()) {
-            for (Topic topic : topicRepository.findBySubjectIdAndActiveTrueOrderByDisplayOrderAsc(subject.getId())) {
-                if (!completed.contains(topic.getId())) {
-                    list.add(candidate(topic.getTitle(), StudyTask.Type.LEARNING,
-                            "Complete the next " + subject.getName() + " classroom topic.",
-                            clamp(topic.getEstimatedMinutes(), 20, 45), StudyTask.Priority.MEDIUM,
-                            StudyTask.Source.CLASSROOM,
-                            "This is the next incomplete topic in " + subject.getName() + ".",
-                            "/classroom.html", "TOPIC", topic.getId()));
-                    return;
-                }
-            }
-        }
+        topicRepository.findFirstIncompleteActiveTopicForUser(userId).ifPresent(topic ->
+                list.add(candidate(topic.getTitle(), StudyTask.Type.LEARNING,
+                        "Complete the next " + topic.getSubjectName() + " classroom topic.",
+                        clamp(topic.getEstimatedMinutes(), 20, 45), StudyTask.Priority.MEDIUM,
+                        StudyTask.Source.CLASSROOM,
+                        "This is the next incomplete topic in " + topic.getSubjectName() + ".",
+                        "/classroom.html", "TOPIC", topic.getTopicId())));
     }
 
     private void addCodingCandidate(Long userId, List<Candidate> list, StudyPreference pref) {
