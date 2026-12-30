@@ -201,10 +201,11 @@ public class OpportunityApplicationService {
         OpportunityApplication application = owned(userId, applicationId);
         if (application.getStatus() == OpportunityApplication.Status.INTERESTED
                 || application.getStatus() == OpportunityApplication.Status.APPLIED) {
+            String previousStatus = application.getStatus().name();
             application.setStatus(OpportunityApplication.Status.WITHDRAWN);
             application.setWithdrawnAt(LocalDateTime.now());
             applicationRepository.save(application);
-            history(application, "APPLIED", "WITHDRAWN", "Withdrawn by student");
+            history(application, previousStatus, "WITHDRAWN", "Withdrawn by student");
         } else {
             throw new ApiException(HttpStatus.BAD_REQUEST,
                     "This application can no longer be withdrawn in its current state ("
