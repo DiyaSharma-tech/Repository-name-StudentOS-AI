@@ -101,4 +101,32 @@ class AINewsSummaryServiceTest {
         assertNotNull(summary.keyPoint());
         assertTrue(summary.importantTechnologies().contains("Docker") || summary.importantTechnologies().contains("Kubernetes"));
     }
+
+    @Test
+    void rejectsSummaryForRemovedArticle() {
+        NewsArticle article = new NewsArticle();
+        article.setId(2L);
+        article.setStatus(NewsArticle.Status.REMOVED);
+        when(articleRepository.findById(2L)).thenReturn(Optional.of(article));
+
+        org.junit.jupiter.api.Assertions.assertThrows(
+                com.studentos.common.ResourceNotFoundException.class,
+                () -> summaryService.summarize(10L, 2L)
+        );
+        org.mockito.Mockito.verifyNoInteractions(aiProvider);
+    }
+
+    @Test
+    void rejectsSummaryForArchivedArticle() {
+        NewsArticle article = new NewsArticle();
+        article.setId(3L);
+        article.setStatus(NewsArticle.Status.ARCHIVED);
+        when(articleRepository.findById(3L)).thenReturn(Optional.of(article));
+
+        org.junit.jupiter.api.Assertions.assertThrows(
+                com.studentos.common.ResourceNotFoundException.class,
+                () -> summaryService.summarize(10L, 3L)
+        );
+        org.mockito.Mockito.verifyNoInteractions(aiProvider);
+    }
 }
