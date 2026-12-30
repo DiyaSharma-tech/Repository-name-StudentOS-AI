@@ -153,6 +153,29 @@ class CommunityServiceTest {
     }
 
     @Test
+    void replyParentMustBelongToSamePost() {
+        Long userId = 10L;
+        Long postId = 50L;
+        Long otherPostId = 51L;
+        Long parentCommentId = 70L;
+
+        CommunityPost post = new CommunityPost();
+        post.setUserId(20L);
+        post.setVisibility(CommunityPost.Visibility.PUBLIC);
+        when(posts.findById(postId)).thenReturn(Optional.of(post));
+
+        PostComment parent = new PostComment();
+        parent.setPostId(otherPostId);
+        parent.setUserId(30L);
+        when(comments.findById(parentCommentId)).thenReturn(Optional.of(parent));
+
+        CreateCommentRequest request = new CreateCommentRequest("Reply", parentCommentId);
+
+        assertThrows(ApiException.class, () -> service.createCommentDto(userId, postId, request));
+        verify(comments, never()).save(any(PostComment.class));
+    }
+
+    @Test
     void preventDuplicateReportSubmission() {
         Long userId = 10L;
         Long targetId = 50L;
