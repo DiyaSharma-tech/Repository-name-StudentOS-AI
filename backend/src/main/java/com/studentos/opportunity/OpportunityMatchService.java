@@ -113,7 +113,7 @@ public class OpportunityMatchService {
         }
 
         // --- Resume match (US-OPP-09) ---
-        Resume resume = resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)
+        Resume resume = resumeRepository.findFirstByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId)
                 .filter(r -> r.getStatus() == Resume.Status.ANALYZED)
                 .orElse(null);
         Set<String> resumeSkills = new LinkedHashSet<>();
@@ -280,7 +280,7 @@ public class OpportunityMatchService {
                 for (String s : p.getSkills()) skills.add(normalize(s));
             }
         });
-        resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId).ifPresent(r -> {
+        resumeRepository.findFirstByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId).ifPresent(r -> {
             for (ResumeSkill s : resumeSkillRepository.findByResumeIdOrderByDisplayOrderAsc(r.getId())) {
                 skills.add(normalize(s.getSkillName()));
             }
