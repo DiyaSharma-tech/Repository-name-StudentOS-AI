@@ -3,6 +3,7 @@ package com.studentos.ai.service;
 import com.studentos.ai.context.StudentAIContext;
 import com.studentos.ai.context.StudentContextService;
 import com.studentos.ai.dto.AIAssistantChatRequest;
+import com.studentos.ai.dto.AIConversationDTO;
 import com.studentos.ai.dto.AIAssistantChatResponse;
 import com.studentos.ai.dto.AIFeedbackRequest;
 import com.studentos.ai.entity.AIConversation;
@@ -54,6 +55,34 @@ class AIAssistantServiceTest {
                 responseValidator, aiProvider, conversationRepository,
                 messageRepository, feedbackRepository, usageService, 4000
         );
+    }
+
+    @Test
+    void listsConversationPreviewsWithOneBatchMessageQuery() {
+        Long userId = 1L;
+        AIConversation conversation = new AIConversation();
+        conversation.setId(22L);
+        conversation.setTitle("Career plan");
+        conversation.setContextType(AIConversation.ContextType.CAREER);
+        conversation.setUpdatedAt(LocalDateTime.now());
+        when(conversationRepository.findByUserIdAndStatusOrderByUpdatedAtDesc(
+                userId, AIConversation.Status.ACTIVE)).thenReturn(List.of(conversation));
+
+        AIMessage latest = new AIMessage();
+        latest.setId(101L);
+        latest.setConversationId(22L);
+        latest.setContent("Latest career guidance");
+        when(messageRepository.findLatestMessagesByConversationIds(
+                eq(List.of(22L)), eq(AIMessage.Role.SYSTEM))).thenReturn(List.of(latest));
+
+        List<AIConversationDTO> result = assistantService.getConversations(userId);
+
+        assertEquals(1, result.size());
+        assertEquals("Latest career guidance", result.get(0).lastMessagePreview());
+        verify(messageRepository).findLatestMessagesByConversationIds(
+                eq(List.of(22L)), eq(AIMessage.Role.SYSTEM));
+        verify(messageRepository, never()).findTop20ByConversationIdAndRoleNotInOrderByCreatedAtDesc(
+                anyLong(), anyList());
     }
 
     @Test
