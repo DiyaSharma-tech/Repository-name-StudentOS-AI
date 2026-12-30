@@ -18,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -37,6 +38,39 @@ class StudyPlanServiceTest {
     @Autowired private TopicRepository topicRepository;
     @Autowired private CodingProblemRepository codingProblemRepository;
     @Autowired private XpTransactionRepository xpTransactionRepository;
+
+    @Test
+    void marksPastTasksOverdueEvenWhenTodayHasNoPlanYet() {
+        Long userId = seedStudent("overdue-no-plan@studentos.com");
+        LocalDate yesterday = LocalDate.now().minusDays(1);
+
+        StudyPlan previousPlan = new StudyPlan();
+        previousPlan.setUserId(userId);
+        previousPlan.setPlanDate(yesterday);
+        previousPlan.setWeekStart(yesterday.minusDays(yesterday.getDayOfWeek().getValue() - 1L));
+        previousPlan.setAvailableMinutes(120);
+        previousPlan.setPlannedMinutes(30);
+        previousPlan = planRepository.save(previousPlan);
+
+        StudyTask pastTask = new StudyTask();
+        pastTask.setPlanId(previousPlan.getId());
+        pastTask.setUserId(userId);
+        pastTask.setType(StudyTask.Type.LEARNING);
+        pastTask.setTitle("Yesterday's topic");
+        pastTask.setDescription("Finish the pending topic.");
+        pastTask.setEstimatedMinutes(30);
+        pastTask.setPriority(StudyTask.Priority.MEDIUM);
+        pastTask.setSource(StudyTask.Source.CLASSROOM);
+        pastTask.setTargetDate(yesterday);
+        taskRepository.save(pastTask);
+
+        assertTrue(planRepository.findByUserIdAndPlanDate(userId, LocalDate.now()).isEmpty());
+
+        studyPlanService.generateToday(userId);
+
+        assertEquals(StudyTask.Status.OVERDUE,
+                taskRepository.findByIdAndUserId(pastTask.getId(), userId).orElseThrow().getStatus());
+    }
 
     @Test
     void limitedTimePlanNeverExceedsAvailableMinutes() {
