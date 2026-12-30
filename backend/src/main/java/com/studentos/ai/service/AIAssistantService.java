@@ -100,6 +100,7 @@ public class AIAssistantService {
         var deterministicResult = checkDeterministicAnswers(userId, trimmed);
         if (deterministicResult != null) {
             AIMessage assistantMsg = saveMessage(conversation.getId(), AIMessage.Role.ASSISTANT, deterministicResult.message());
+            usageService.record(userId, (trimmed.length() + deterministicResult.message().length()) / 4L);
             return new AIAssistantChatResponse(
                     conversation.getId(),
                     assistantMsg.getId(),
@@ -210,6 +211,9 @@ public class AIAssistantService {
     @Transactional
     public void submitFeedback(Long userId, Long messageId, AIFeedbackRequest request) {
         AIMessage msg = messageRepository.findById(messageId)
+                .orElseThrow(() -> new ResourceNotFoundException("Message not found"));
+
+        conversationRepository.findByIdAndUserId(msg.getConversationId(), userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Message not found"));
 
         AIFeedback feedback = feedbackRepository.findByMessageIdAndUserId(messageId, userId)
