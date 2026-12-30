@@ -696,11 +696,20 @@ public class CodingService {
                 .map(UserAchievement::getAchievementId)
                 .collect(Collectors.toSet());
         achievementService.evaluateCoding(userId);
-        return userAchievementRepository.findByUserIdOrderByUnlockedAtDesc(userId).stream()
+        List<UserAchievement> newlyUnlocked = userAchievementRepository
+                .findByUserIdOrderByUnlockedAtDesc(userId).stream()
                 .filter(a -> !before.contains(a.getAchievementId()))
-                .map(a -> achievementRepository.findById(a.getAchievementId()))
-                .filter(Optional::isPresent)
-                .map(o -> new AchievementDTO(o.get().getCode(), o.get().getTitle()))
+                .toList();
+        if (newlyUnlocked.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, Achievement> achievements = achievementRepository.findAllById(
+                        newlyUnlocked.stream().map(UserAchievement::getAchievementId).toList()).stream()
+                .collect(Collectors.toMap(Achievement::getId, Function.identity()));
+        return newlyUnlocked.stream()
+                .map(a -> achievements.get(a.getAchievementId()))
+                .filter(a -> a != null)
+                .map(a -> new AchievementDTO(a.getCode(), a.getTitle()))
                 .toList();
     }
 }
