@@ -38,7 +38,7 @@ public class OtpService {
                       @Value("${otp.expiration-minutes}") int expirationMinutes,
                       @Value("${otp.resend-wait-seconds}") int resendWaitSeconds,
                       @Value("${otp.max-attempts}") int maxAttempts,
-                      @Value("${otp.mock-code:123456}") String mockOtp) {
+                      @Value("${otp.mock-code:}") String mockOtp) {
         this.userRepository = userRepository;
         this.emailOtpRepository = emailOtpRepository;
         this.phoneOtpRepository = phoneOtpRepository;
