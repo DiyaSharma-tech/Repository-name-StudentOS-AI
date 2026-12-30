@@ -226,6 +226,10 @@ public class OpportunityApplicationService {
             }
             return toDto(userId, application);
         }
+        // This endpoint is student-scoped. Recruitment outcomes must be recorded by an admin.
+        throw new ApiException(HttpStatus.FORBIDDEN,
+                "Only placement administrators can change an application status.");
+        /*
         if (!isValidTransition(oldStatus, newStatus)) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
                     "Invalid status transition from " + oldStatus + " to " + newStatus);
@@ -247,6 +251,7 @@ public class OpportunityApplicationService {
         history(application, oldStatus.name(), newStatus.name(), request == null ? null : request.notes());
         notifyStudentTransition(application, newStatus);
         return toDto(userId, application);
+        */
     }
 
     @Transactional
