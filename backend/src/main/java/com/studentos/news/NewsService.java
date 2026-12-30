@@ -213,6 +213,12 @@ public class NewsService {
 
     @Transactional
     public NewsArticleDTO createArticleByAdmin(UserPrincipal actor, AdminNewsRequest request) {
+        if (request.title() == null || request.title().isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Title is required");
+        }
+        if (request.url() == null || request.url().isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "URL is required");
+        }
         String safeUrl = urlValidator.requireSafe(request.url());
 
         NewsArticle article = new NewsArticle();
