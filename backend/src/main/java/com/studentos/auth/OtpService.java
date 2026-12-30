@@ -38,7 +38,7 @@ public class OtpService {
                       @Value("${otp.expiration-minutes}") int expirationMinutes,
                       @Value("${otp.resend-wait-seconds}") int resendWaitSeconds,
                       @Value("${otp.max-attempts}") int maxAttempts,
-                      @Value("${otp.mock-code:123456}") String mockOtp) {
+                      @Value("${otp.mock-code:}") String mockOtp) {
         this.userRepository = userRepository;
         this.emailOtpRepository = emailOtpRepository;
         this.phoneOtpRepository = phoneOtpRepository;
@@ -54,6 +54,7 @@ public class OtpService {
     @Transactional
     public OtpSendResponse sendEmailOtp(String email) {
         User user = requireByEmail(email);
+        user = lockUserForOtpIssuance(user.getId());
         checkEmailRateLimit(emailOtpRepository.findTopByUserIdOrderByCreatedAtDesc(user.getId()));
         emailOtpRepository.deleteAllForUser(user.getId());
 
@@ -79,6 +80,7 @@ public class OtpService {
     @Transactional
     public OtpSendResponse sendPhoneOtp(String phone) {
         User user = requireByPhone(phone);
+        user = lockUserForOtpIssuance(user.getId());
         checkPhoneRateLimit(phoneOtpRepository.findTopByUserIdOrderByCreatedAtDesc(user.getId()));
         phoneOtpRepository.deleteAllForUser(user.getId());
 
@@ -104,6 +106,7 @@ public class OtpService {
     @Transactional
     public OtpSendResponse sendLoginOtp(String phone) {
         User user = requireByPhone(phone);
+        user = lockUserForOtpIssuance(user.getId());
         checkPhoneRateLimit(phoneOtpRepository.findTopByUserIdOrderByCreatedAtDesc(user.getId()));
         phoneOtpRepository.deleteAllForUser(user.getId());
 
@@ -116,6 +119,7 @@ public class OtpService {
     @Transactional
     public OtpSendResponse sendEmailLoginOtp(String email) {
         User user = requireByEmail(email);
+        user = lockUserForOtpIssuance(user.getId());
         checkEmailRateLimit(emailOtpRepository.findTopByUserIdOrderByCreatedAtDesc(user.getId()));
         emailOtpRepository.deleteAllForUser(user.getId());
 
@@ -206,6 +210,11 @@ public class OtpService {
         otp.setOtpHash(JwtService.sha256Hex(plainOtp));
         otp.setExpiresAt(LocalDateTime.now().plusMinutes(expirationMinutes));
         phoneOtpRepository.save(otp);
+    }
+
+    private User lockUserForOtpIssuance(Long userId) {
+        return userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Account no longer exists"));
     }
 
     private User requireByEmail(String email) {
