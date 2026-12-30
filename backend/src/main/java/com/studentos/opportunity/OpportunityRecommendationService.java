@@ -18,7 +18,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Personalized recommendations (US-OPP-15/41/42). Ranking priority:
@@ -111,25 +113,26 @@ public class OpportunityRecommendationService {
     public List<OpportunityDTO> similar(Long userId, Long opportunityId, int limit) {
         Opportunity base = opportunityRepository.findById(opportunityId).orElse(null);
         if (base == null) return List.of();
-        List<String> baseSkills = normalizeList(requirementRepository
-                .findByOpportunityId(base.getId()).map(OpportunityRequirement::getRequiredSkills)
-                .orElse(List.of()));
-        Set<String> baseTokens = tokens(base.getTitle() + " " + orEmpty(base.getRole()));
-        int baseLevelOrdinal = base.getExperienceLevel() == null ? -1
-                : base.getExperienceLevel().ordinal();
-
         List<Opportunity> pool = opportunityRepository.findAll(
                         (root, query, cb) -> cb.equal(root.get("status"), Opportunity.Status.ACTIVE),
                         PageRequest.of(0, maxScan)).getContent();
+        List<Long> requirementIds = new ArrayList<>(pool.stream().map(Opportunity::getId).toList());
+        requirementIds.add(base.getId());
+        Map<Long, OpportunityRequirement> requirementsByOpportunity = requirementRepository
+                .findByOpportunityIdIn(requirementIds).stream()
+                .collect(Collectors.toMap(OpportunityRequirement::getOpportunityId, r -> r));
+        List<String> baseSkills = normalizeList(requirementsByOpportunity.containsKey(base.getId())
+                ? requirementsByOpportunity.get(base.getId()).getRequiredSkills() : List.of());
+        Set<String> baseTokens = tokens(base.getTitle() + " " + orEmpty(base.getRole()));
 
         List<Opportunity> similar = new ArrayList<>();
         List<Integer> scores = new ArrayList<>();
         for (Opportunity candidate : pool) {
             if (candidate.getId().equals(base.getId())) continue;
             if (candidate.effectiveStatus(LocalDateTime.now()) != Opportunity.Status.ACTIVE) continue;
-            List<String> candSkills = normalizeList(requirementRepository
-                    .findByOpportunityId(candidate.getId()).map(OpportunityRequirement::getRequiredSkills)
-                    .orElse(List.of()));
+            OpportunityRequirement candidateRequirement = requirementsByOpportunity.get(candidate.getId());
+            List<String> candSkills = normalizeList(candidateRequirement == null
+                    ? List.of() : candidateRequirement.getRequiredSkills());
             Set<String> candTokens = tokens(candidate.getTitle() + " " + orEmpty(candidate.getRole()));
 
             long shared = baseSkills.stream().filter(candSkills::contains).count();
@@ -159,14 +162,13 @@ public class OpportunityRecommendationService {
             }
             Opportunity c = similar.remove(best);
             int score = scores.remove(best);
-            result.add(toCard(userId, c, score));
+            result.add(toCard(userId, c, score, requirementsByOpportunity.get(c.getId())));
             if (result.size() >= limit) break;
         }
         return result;
     }
 
-    private OpportunityDTO toCard(Long userId, Opportunity o, int similarity) {
-        OpportunityRequirement req = requirementRepository.findByOpportunityId(o.getId()).orElse(null);
+    private OpportunityDTO toCard(Long userId, Opportunity o, int similarity, OpportunityRequirement req) {
         String companyName = o.getCompanyId() == null ? null
                 : searchService.companyName(o.getCompanyId());
         boolean saved = savedOpportunityRepository.existsByUserIdAndOpportunityId(userId, o.getId());
