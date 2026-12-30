@@ -14,6 +14,7 @@ public interface WeeklyGoalRepository extends JpaRepository<WeeklyGoal, Long> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update WeeklyGoal g set "
             + "g.current = case when g.current < g.target then g.current + 1 else g.current end, "
+            + "g.updatedAt = CURRENT_TIMESTAMP, "
             + "g.status = case when g.current + 1 >= g.target "
             + "then com.studentos.studyplan.WeeklyGoal.Status.COMPLETED "
             + "else com.studentos.studyplan.WeeklyGoal.Status.IN_PROGRESS end "
