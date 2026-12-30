@@ -948,7 +948,6 @@ CREATE TABLE IF NOT EXISTS opportunity_application_history (
   to_status         VARCHAR(30) NOT NULL,
   notes             TEXT NULL,
   changed_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  KEY idx_opp_app_history_application (application_id),
   KEY idx_app_history_application_changed_at (application_id, changed_at),
   CONSTRAINT fk_opp_app_history_application FOREIGN KEY (application_id) REFERENCES opportunity_applications (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
