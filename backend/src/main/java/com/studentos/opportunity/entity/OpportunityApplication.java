@@ -23,8 +23,6 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "opportunity_applications",
         indexes = {
-                @Index(name = "idx_opportunity_applications_user", columnList = "user_id"),
-                @Index(name = "idx_opportunity_applications_opportunity", columnList = "opportunity_id"),
                 @Index(name = "idx_opportunity_applications_status", columnList = "status")
         },
         uniqueConstraints = {
