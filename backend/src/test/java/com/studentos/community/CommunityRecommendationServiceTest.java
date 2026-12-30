@@ -21,6 +21,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class CommunityRecommendationServiceTest {
@@ -74,5 +75,7 @@ class CommunityRecommendationServiceTest {
         assertEquals("Artificial Intelligence Pioneers", result.get(0).community().name());
         assertTrue(result.get(0).relevanceScore() >= 80);
         assertTrue(result.get(0).matchingSkills().contains("python") || result.get(0).matchingSkills().contains("machine learning"));
+        verify(memberRepository).countMembersByCommunity(CommunityMember.Status.ACTIVE);
+        verify(postRepository).countVisiblePostsByCommunity();
     }
 }
