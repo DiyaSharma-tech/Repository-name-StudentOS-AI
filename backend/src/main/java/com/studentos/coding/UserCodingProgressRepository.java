@@ -13,6 +13,8 @@ public interface UserCodingProgressRepository extends JpaRepository<UserCodingPr
 
     List<UserCodingProgress> findByUserId(Long userId);
 
+    List<UserCodingProgress> findByUserIdAndSolvedTrue(Long userId);
+
     long countByUserIdAndSolvedTrue(Long userId);
 
     @Query("SELECT COUNT(u) FROM UserCodingProgress u JOIN CodingProblem p ON p.id = u.problemId "

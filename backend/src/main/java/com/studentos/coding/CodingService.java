@@ -599,8 +599,7 @@ public class CodingService {
     }
 
     private Set<Long> solvedProblemIds(Long userId) {
-        return userCodingProgressRepository.findByUserId(userId).stream()
-                .filter(UserCodingProgress::isSolved)
+        return userCodingProgressRepository.findByUserIdAndSolvedTrue(userId).stream()
                 .map(UserCodingProgress::getProblemId)
                 .collect(Collectors.toSet());
     }
