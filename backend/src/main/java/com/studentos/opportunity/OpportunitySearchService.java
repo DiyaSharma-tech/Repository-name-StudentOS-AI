@@ -360,6 +360,23 @@ public class OpportunitySearchService {
                 : companyRepository.findById(companyId).map(c -> c.getName()).orElse(null);
     }
 
+    /**
+     * Build saved-opportunity cards in bounded bulk queries. Preserve the
+     * caller's saved ordering while avoiding one match/card query per item.
+     */
+    @Transactional(readOnly = true)
+    public List<OpportunityDTO> cardsForSaved(Long userId, List<Opportunity> opportunities) {
+        if (opportunities.isEmpty()) return List.of();
+        Map<Long, OpportunityMatchDTO> matchResults = matchService.matchAll(userId, opportunities);
+        Map<Long, Integer> matches = new LinkedHashMap<>();
+        Map<Long, String> eligibility = new LinkedHashMap<>();
+        matchResults.forEach((id, result) -> {
+            matches.put(id, result.overallMatch());
+            eligibility.put(id, result.eligibilityStatus());
+        });
+        return toCards(userId, opportunities, matches, eligibility);
+    }
+
     /** Personalized card for a single opportunity (saved list / details). */
     @Transactional(readOnly = true)
     public OpportunityDTO card(Long userId, Opportunity opportunity) {
