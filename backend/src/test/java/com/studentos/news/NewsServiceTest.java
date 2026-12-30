@@ -197,6 +197,17 @@ class NewsServiceTest {
     }
 
     @Test
+    void cannotMarkArchivedArticleAsRead() {
+        NewsArticle article = new NewsArticle();
+        article.setId(103L);
+        article.setStatus(NewsArticle.Status.ARCHIVED);
+        when(articleRepository.findById(103L)).thenReturn(Optional.of(article));
+
+        assertThrows(ResourceNotFoundException.class, () -> newsService.markAsRead(10L, 103L));
+        org.mockito.Mockito.verifyNoInteractions(readHistoryRepository);
+    }
+
+    @Test
     void throwsNotFoundForArchivedArticle() {
         NewsArticle article = new NewsArticle();
         article.setId(101L);
