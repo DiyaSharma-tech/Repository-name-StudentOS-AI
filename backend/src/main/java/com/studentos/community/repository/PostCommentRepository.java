@@ -15,6 +15,7 @@ public interface PostCommentRepository extends JpaRepository<PostComment, Long> 
     List<PostComment> findByParentCommentIdAndDeletedAtIsNullOrderByCreatedAtAsc(Long parentCommentId);
     List<PostComment> findByUserIdAndDeletedAtIsNull(Long userId);
     long countByPostIdAndDeletedAtIsNull(Long postId);
+    long countByUserIdAndDeletedAtIsNull(Long userId);
     Page<PostComment> findAllByOrderByCreatedAtDesc(Pageable pageable);
     long countByDeletedAtIsNull();
 }

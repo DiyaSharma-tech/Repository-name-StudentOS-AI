@@ -15,6 +15,8 @@ import com.studentos.profile.ProfileRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -60,6 +62,35 @@ class CommunityServiceTest {
                 conversations, conversationMembers, messages, reports, blocked,
                 notifications, rateLimiter
         );
+    }
+
+
+    @Test
+    void activitySummaryUsesDatabaseCountsInsteadOfLoadingAllCommentsAnswersAndMemberships() {
+        Long userId = 25L;
+        when(posts.countByUserIdAndDeletedAtIsNull(userId)).thenReturn(2L);
+        when(comments.countByUserIdAndDeletedAtIsNull(userId)).thenReturn(3L);
+        when(answers.countByUserIdAndDeletedAtIsNull(userId)).thenReturn(4L);
+        when(savedPosts.countByUserId(userId)).thenReturn(5L);
+        when(members.countByUserIdAndStatus(userId, CommunityMember.Status.ACTIVE)).thenReturn(6L);
+        when(posts.findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(eq(userId), any(PageRequest.class)))
+                .thenReturn(Page.empty());
+        when(answers.findByUserIdAndDeletedAtIsNull(userId)).thenReturn(List.of());
+        when(savedPosts.findByUserIdOrderBySavedAtDesc(eq(userId), any(PageRequest.class)))
+                .thenReturn(Page.empty());
+        when(posts.findAllById(List.of())).thenReturn(List.of());
+
+        var activity = service.getMyActivity(userId);
+
+        assertEquals(2L, activity.myPostsCount());
+        assertEquals(3L, activity.myCommentsCount());
+        assertEquals(4L, activity.myAnswersCount());
+        assertEquals(5L, activity.savedPostsCount());
+        assertEquals(6L, activity.joinedCommunitiesCount());
+        verify(comments).countByUserIdAndDeletedAtIsNull(userId);
+        verify(answers).countByUserIdAndDeletedAtIsNull(userId);
+        verify(members).countByUserIdAndStatus(userId, CommunityMember.Status.ACTIVE);
+        verify(comments, never()).findByUserIdAndDeletedAtIsNull(userId);
     }
 
     @Test
