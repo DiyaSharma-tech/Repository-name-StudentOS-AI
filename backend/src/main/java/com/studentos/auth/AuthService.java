@@ -242,7 +242,7 @@ public class AuthService {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Refresh token missing");
         }
 
-        RefreshToken token = refreshTokenRepository.findByTokenHash(JwtService.sha256Hex(rawRefreshToken))
+        RefreshToken token = refreshTokenRepository.findByTokenHashForUpdate(JwtService.sha256Hex(rawRefreshToken))
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid refresh token"));
 
         if (token.getRevokedAt() != null) {
