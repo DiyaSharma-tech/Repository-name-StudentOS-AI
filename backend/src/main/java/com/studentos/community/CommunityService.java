@@ -581,10 +581,10 @@ public class CommunityService {
     @Transactional(readOnly = true)
     public UserActivityDTO getMyActivity(Long userId) {
         long myPosts = posts.countByUserIdAndDeletedAtIsNull(userId);
-        long myComments = comments.findByUserIdAndDeletedAtIsNull(userId).size();
-        long myAnswers = answers.findByUserIdAndDeletedAtIsNull(userId).size();
+        long myComments = comments.countByUserIdAndDeletedAtIsNull(userId);
+        long myAnswers = answers.countByUserIdAndDeletedAtIsNull(userId);
         long savedCount = savedPosts.countByUserId(userId);
-        long joinedCount = members.findByUserIdAndStatus(userId, CommunityMember.Status.ACTIVE).size();
+        long joinedCount = members.countByUserIdAndStatus(userId, CommunityMember.Status.ACTIVE);
 
         List<PostDTO> recentPosts = posts.findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(userId, PageRequest.of(0, 5))
                 .getContent().stream().map(p -> buildPostDto(userId, p)).toList();
