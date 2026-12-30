@@ -223,11 +223,11 @@ public class StudyPlannerService {
 
     private StudyPlanDtos.PlanView generateForDate(Long userId, LocalDate date, boolean regenerate, boolean notify) {
         userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        markOverdue(userId);
         StudyPreference pref = preferenceRepository.findByUserId(userId).orElseGet(this::defaultPreference);
         int available = validateDailyMinutes(pref.getDailyMinutes());
         StudyPlan plan = planRepository.findByUserIdAndPlanDate(userId, date).orElse(null);
         if (plan != null && !regenerate) {
-            markOverdue(userId);
             return toPlanView(plan, taskRepository.findByPlanIdOrderByPriorityDescIdAsc(plan.getId()));
         }
         if (plan == null) {
@@ -528,9 +528,8 @@ public class StudyPlannerService {
 
     private void markOverdue(Long userId) {
         LocalDate today = LocalDate.now();
-        taskRepository.findByUserIdAndTargetDateBetweenOrderByTargetDateAscPriorityDescIdAsc(userId, today.minusDays(30), today.minusDays(1))
-                .stream()
-                .filter(t -> t.getStatus() == StudyTask.Status.NOT_STARTED || t.getStatus() == StudyTask.Status.IN_PROGRESS)
+        taskRepository.findByUserIdAndTargetDateBeforeAndStatusIn(userId, today,
+                        List.of(StudyTask.Status.NOT_STARTED, StudyTask.Status.IN_PROGRESS))
                 .forEach(t -> {
                     t.setStatus(StudyTask.Status.OVERDUE);
                     taskRepository.save(t);
