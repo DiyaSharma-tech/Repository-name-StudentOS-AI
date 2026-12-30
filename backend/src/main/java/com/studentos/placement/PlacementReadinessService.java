@@ -112,12 +112,16 @@ public class PlacementReadinessService {
 
     @Transactional
     public PlacementReadinessDTO computeAndPersist(Long userId) {
-        int resume = resumeScore(userId);
+        // Reuse the same profile and latest-resume snapshot across all score components.
+        StudentProfile profile = profileRepository.findByUserId(userId).orElse(null);
+        Resume resumeSnapshot = resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId).orElse(null);
+
+        int resume = resumeScore(resumeSnapshot);
         int coding = codingScore(userId);
         int interview = interviewScore(userId);
-        int skills = skillsScore(userId);
+        int skills = skillsScore(profile, resumeSnapshot);
         int roadmap = roadmapScore(userId);
-        int projects = projectsScore(userId);
+        int projects = projectsScore(resumeSnapshot);
         int consistency = consistencyScore(userId);
 
         int totalWeight = weightResume + weightCoding + weightInterview + weightSkills
@@ -209,15 +213,10 @@ public class PlacementReadinessService {
     // ------------------------------------------------------------------
 
     /** Latest analyzed resume: ATS score, falling back to the AI score. */
-    private int resumeScore(Long userId) {
-        return resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)
-                .filter(r -> r.getStatus() == Resume.Status.ANALYZED)
-                .map(r -> {
-                    if (r.getAtsScore() != null) return r.getAtsScore();
-                    if (r.getScore() != null) return r.getScore();
-                    return 0;
-                })
-                .orElse(0);
+    private int resumeScore(Resume resume) {
+        if (resume == null || resume.getStatus() != Resume.Status.ANALYZED) return 0;
+        if (resume.getAtsScore() != null) return resume.getAtsScore();
+        return resume.getScore() == null ? 0 : resume.getScore();
     }
 
     /** Solved-problem bands; bonus for medium/hard spread. */
@@ -239,13 +238,11 @@ public class PlacementReadinessService {
     }
 
     /** Skill coverage: 60% profile skills, 40% resume skills when present. */
-    private int skillsScore(Long userId) {
-        StudentProfile profile = profileRepository.findByUserId(userId).orElse(null);
+    private int skillsScore(StudentProfile profile, Resume resume) {
         int profileCount = profile == null || profile.getSkills() == null ? 0 : profile.getSkills().size();
         int profileScore = scoreByCount(profileCount);
-        int resumeCount = resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)
-                .map(r -> resumeSkillRepository.findByResumeIdOrderByDisplayOrderAsc(r.getId()).size())
-                .orElse(0);
+        int resumeCount = resume == null ? 0
+                : resumeSkillRepository.findByResumeIdOrderByDisplayOrderAsc(resume.getId()).size();
         int resumeScore = scoreByCount(resumeCount);
         if (resumeCount == 0) return profileScore;
         return (int) Math.round(0.6 * profileScore + 0.4 * resumeScore);
@@ -265,8 +262,7 @@ public class PlacementReadinessService {
     }
 
     /** Resume projects: count bands + analysis project score when available. */
-    private int projectsScore(Long userId) {
-        Resume resume = resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId).orElse(null);
+    private int projectsScore(Resume resume) {
         if (resume == null) return 0;
         int count = resumeProjectRepository.findByResumeIdOrderByDisplayOrderAsc(resume.getId()).size();
         int countScore = count >= 3 ? 100 : count == 2 ? 85 : count == 1 ? 65 : 0;
@@ -285,7 +281,7 @@ public class PlacementReadinessService {
                 .orElse(0);
         int streakScore = Math.min(100, streak * 10);
         long days = codingActivityDayRepository
-                .findByUserIdAndActivityDateGreaterThanEqual(userId, LocalDate.now().minusDays(30)).size();
+                .countByUserIdAndActivityDateGreaterThanEqual(userId, LocalDate.now().minusDays(30));
         int daysScore = Math.min(100, (int) days * 5);
         if (streakScore == 0 && daysScore == 0) return 0;
         return (int) Math.round((streakScore + daysScore) / 2.0);

@@ -13,4 +13,6 @@ public interface CodingActivityDayRepository extends JpaRepository<CodingActivit
     List<CodingActivityDay> findByUserIdOrderByActivityDateDesc(Long userId);
 
     List<CodingActivityDay> findByUserIdAndActivityDateGreaterThanEqual(Long userId, LocalDate from);
+
+    long countByUserIdAndActivityDateGreaterThanEqual(Long userId, LocalDate from);
 }
