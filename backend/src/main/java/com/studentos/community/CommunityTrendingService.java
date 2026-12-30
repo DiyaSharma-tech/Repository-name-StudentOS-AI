@@ -30,7 +30,7 @@ public class CommunityTrendingService {
     public List<TrendingPostDTO> getTrending(Long userId, int limit) {
         int boundedLimit = Math.min(Math.max(1, limit), 50);
 
-        List<CommunityPost> candidates = postRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(0, 100)).getContent();
+        List<CommunityPost> candidates = postRepository.findByDeletedAtIsNullOrderByCreatedAtDesc(PageRequest.of(0, 100)).getContent();
         if (candidates.isEmpty()) {
             return Collections.emptyList();
         }
@@ -39,7 +39,6 @@ public class CommunityTrendingService {
         List<TrendingPostDTO> list = new ArrayList<>();
 
         for (CommunityPost p : candidates) {
-            if (p.getDeletedAt() != null) continue;
             if (!communityService.postVisible(userId, p)) continue;
 
             PostDTO dto = communityService.buildPostDto(userId, p);
