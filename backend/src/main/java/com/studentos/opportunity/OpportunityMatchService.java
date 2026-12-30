@@ -94,6 +94,12 @@ public class OpportunityMatchService {
      */
     @Transactional(readOnly = true)
     public Map<Long, OpportunityMatchDTO> matchAll(Long userId, List<Opportunity> opportunities) {
+        return matchAll(userId, opportunities, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, OpportunityMatchDTO> matchAll(Long userId, List<Opportunity> opportunities,
+                                                     Map<Long, OpportunityRequirement> preloadedRequirements) {
         if (opportunities.isEmpty()) return Map.of();
 
         StudentProfile profile = profileRepository.findByUserId(userId).orElse(null);
@@ -107,10 +113,12 @@ public class OpportunityMatchService {
                         .orElse(null);
         List<ResumeProject> projects = latestResume == null ? List.of()
                 : resumeProjectRepository.findByResumeIdOrderByDisplayOrderAsc(latestResume.getId());
-        Map<Long, OpportunityRequirement> requirements = requirementRepository.findByOpportunityIdIn(
-                        opportunities.stream().map(Opportunity::getId).toList()).stream()
-                .collect(java.util.stream.Collectors.toMap(
-                        OpportunityRequirement::getOpportunityId, requirement -> requirement));
+        Map<Long, OpportunityRequirement> requirements = preloadedRequirements != null
+                ? preloadedRequirements
+                : requirementRepository.findByOpportunityIdIn(
+                                opportunities.stream().map(Opportunity::getId).toList()).stream()
+                        .collect(java.util.stream.Collectors.toMap(
+                                OpportunityRequirement::getOpportunityId, requirement -> requirement));
         List<Long> companyIds = opportunities.stream().map(Opportunity::getCompanyId)
                 .filter(java.util.Objects::nonNull).distinct().toList();
         Map<Long, String> companyNames = companyRepository.findAllById(companyIds).stream()
