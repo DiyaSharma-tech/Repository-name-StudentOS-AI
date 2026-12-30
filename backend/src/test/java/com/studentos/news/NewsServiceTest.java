@@ -162,4 +162,27 @@ class NewsServiceTest {
         assertEquals("Go 1.25 Released", dto.title());
         verify(auditLogService).record(eq(admin), eq("NEWS_ARTICLE_CREATED"), eq("NEWS_ARTICLE"), eq(500L), anyString());
     }
+    @Test
+    void analyticsLoadsCategoryCountsWithSingleGroupedQuery() {
+        when(articleRepository.count()).thenReturn(12L);
+        when(articleRepository.countByStatus(NewsArticle.Status.ACTIVE)).thenReturn(9L);
+        when(articleRepository.countByStatus(NewsArticle.Status.ARCHIVED)).thenReturn(2L);
+        when(sourceRepository.count()).thenReturn(3L);
+        when(sourceRepository.countByActiveTrue()).thenReturn(2L);
+        when(readHistoryRepository.count()).thenReturn(20L);
+        when(savedNewsRepository.count()).thenReturn(7L);
+        when(sourceRepository.findAll()).thenReturn(List.of());
+        when(articleRepository.countArticlesGroupedByCategory()).thenReturn(
+                List.<Object[]>of(new Object[]{NewsCategory.AI_ML, 5L}, new Object[]{NewsCategory.CAREER, 7L})
+        );
+
+        var result = newsService.getAnalytics();
+
+        assertEquals(12L, result.totalArticles());
+        assertEquals(5L, result.byCategory().get(NewsCategory.AI_ML.name()));
+        assertEquals(7L, result.byCategory().get(NewsCategory.CAREER.name()));
+        assertEquals(0L, result.byCategory().get(NewsCategory.TECHNOLOGY.name()));
+        verify(articleRepository).countArticlesGroupedByCategory();
+    }
+
 }
