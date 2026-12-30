@@ -20,6 +20,8 @@ public interface SavedNewsRepository extends JpaRepository<SavedNews, Long> {
 
     List<SavedNews> findByUserId(Long userId);
 
+    List<SavedNews> findByUserIdAndNewsArticleIdIn(Long userId, List<Long> newsArticleIds);
+
     long countByUserId(Long userId);
 
     long countByNewsArticleId(Long newsArticleId);
