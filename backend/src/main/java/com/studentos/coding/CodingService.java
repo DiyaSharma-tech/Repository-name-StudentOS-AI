@@ -457,17 +457,11 @@ public class CodingService {
         int streak = progress == null ? 0 : progress.getCurrentStreak();
         int longestStreak = progress == null ? 0 : progress.getLongestStreak();
 
-        List<CodingProblem> problems = problemRepository.findAllActive();
-        Set<Long> solvedIds = solvedProblemIds(userId);
-        Map<CodingProblem.Topic, int[]> topicStats = new EnumMap<>(CodingProblem.Topic.class);
-        for (CodingProblem p : problems) {
-            int[] stats = topicStats.computeIfAbsent(p.getTopic(), t -> new int[2]);
-            stats[0]++;
-            if (solvedIds.contains(p.getId())) stats[1]++;
-        }
-        List<TopicProgressDTO> topics = topicStats.entrySet().stream()
-                .map(e -> new TopicProgressDTO(e.getKey().name(), e.getValue()[0], e.getValue()[1],
-                        e.getValue()[0] == 0 ? 0 : (int) Math.round(e.getValue()[1] * 100.0 / e.getValue()[0])))
+        List<CodingTopicProgressProjection> topicStats = problemRepository.getTopicProgressCounts(userId);
+        int totalActiveProblems = topicStats.stream().mapToInt(p -> p.getTotal().intValue()).sum();
+        List<TopicProgressDTO> topics = topicStats.stream()
+                .map(p -> new TopicProgressDTO(p.getTopic().name(), p.getTotal().intValue(), p.getSolved().intValue(),
+                        p.getTotal() == 0 ? 0 : (int) Math.round(p.getSolved() * 100.0 / p.getTotal())))
                 .toList();
 
         LocalDate from = LocalDate.now().minusDays(ACTIVITY_WINDOW_DAYS - 1);
@@ -477,7 +471,7 @@ public class CodingService {
                 .toList();
 
         return new CodingArenaProgressDTO(solved, (int) attempted, xp, level, streak, longestStreak,
-                problems.size(), topics, activity);
+                totalActiveProblems, topics, activity);
     }
 
     // ------------------------------------------------------------------
