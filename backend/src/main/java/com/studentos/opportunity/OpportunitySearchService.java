@@ -104,12 +104,19 @@ public class OpportunitySearchService {
                     : "ELIGIBLE".equals(s.eligibilityStatus));
         }
         if (filter.saved() != null) {
-            scored.removeIf(s -> filter.saved() != isSaved(userId, s.opportunity.getId()));
+            List<Long> poolIds = pool.stream().map(Opportunity::getId).toList();
+            Set<Long> savedIds = savedOpportunityRepository.findByUserIdAndOpportunityIdIn(userId, poolIds)
+                    .stream().map(s -> s.getOpportunityId()).collect(Collectors.toSet());
+            scored.removeIf(s -> filter.saved() != savedIds.contains(s.opportunity.getId()));
         }
         if (hasText(filter.skills())) {
             Set<String> wanted = skills(filter.skills());
+            List<Long> poolIds = pool.stream().map(Opportunity::getId).toList();
+            Map<Long, OpportunityRequirement> requirements = requirementRepository
+                    .findByOpportunityIdIn(poolIds).stream()
+                    .collect(Collectors.toMap(OpportunityRequirement::getOpportunityId, Function.identity()));
             scored.removeIf(s -> {
-                OpportunityRequirement req = requirementOf(s.opportunity.getId());
+                OpportunityRequirement req = requirements.get(s.opportunity.getId());
                 return wanted.stream().anyMatch(w -> normalizeList(req == null ? null
                         : req.getRequiredSkills()).stream().noneMatch(skill -> skill.equals(w)));
             });
