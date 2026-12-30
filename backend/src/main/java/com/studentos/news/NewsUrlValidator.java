@@ -27,6 +27,12 @@ public class NewsUrlValidator {
             if (uri.getHost() == null || uri.getHost().isBlank()) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid URL: missing host.");
             }
+            if (uri.getUserInfo() != null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid URL: embedded credentials are not allowed.");
+            }
+            if (uri.getPort() > 65535) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid URL: port is out of range.");
+            }
             return trimmed;
         } catch (IllegalArgumentException ex) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Malformed URL: " + ex.getMessage());

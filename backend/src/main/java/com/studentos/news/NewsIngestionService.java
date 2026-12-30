@@ -88,6 +88,8 @@ public class NewsIngestionService {
             throw new IllegalArgumentException("Article title cannot be blank");
         }
         String safeUrl = urlValidator.requireSafe(url);
+        String safeImageUrl = urlValidator.requireSafe(imageUrl);
+        String safeSourceUrl = urlValidator.requireSafe(sourceUrl);
         if (safeUrl == null || safeUrl.isBlank()) {
             throw new IllegalArgumentException("Valid safe article URL is required");
         }
@@ -106,9 +108,9 @@ public class NewsIngestionService {
         article.setDescription(description);
         article.setContent(content);
         article.setUrl(safeUrl);
-        article.setImageUrl(imageUrl);
+        article.setImageUrl(safeImageUrl);
         article.setSourceName(sourceName != null && !sourceName.isBlank() ? sourceName : "StudentOS Intelligence");
-        article.setSourceUrl(sourceUrl);
+        article.setSourceUrl(safeSourceUrl);
         article.setAuthor(author);
         article.setCategory(category != null ? category : inferCategory(title + " " + description));
         article.setPublishedAt(publishedAt != null ? publishedAt : LocalDateTime.now());

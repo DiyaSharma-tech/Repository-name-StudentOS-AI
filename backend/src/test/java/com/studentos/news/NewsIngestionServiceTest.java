@@ -1,6 +1,8 @@
 package com.studentos.news;
 
 import com.studentos.news.entity.NewsArticle;
+import com.studentos.common.ApiException;
+import org.springframework.http.HttpStatus;
 import com.studentos.news.entity.NewsCategory;
 import com.studentos.news.repository.NewsArticleRepository;
 import com.studentos.news.repository.NewsSourceRepository;
@@ -39,6 +41,8 @@ class NewsIngestionServiceTest {
     @Test
     void ingestsNewValidArticleSuccessfully() {
         when(urlValidator.requireSafe("https://news.com/item1")).thenReturn("https://news.com/item1");
+        when(urlValidator.requireSafe("https://news.com/img.png")).thenReturn("https://news.com/img.png");
+        when(urlValidator.requireSafe("https://news.com")).thenReturn("https://news.com");
         when(articleRepository.existsByExternalId("ext-100")).thenReturn(false);
         when(articleRepository.existsByUrl("https://news.com/item1")).thenReturn(false);
 
@@ -60,6 +64,22 @@ class NewsIngestionServiceTest {
         assertNotNull(result);
         assertEquals("Cybersecurity Standards 2026", result.getTitle());
         verify(articleRepository).save(any(NewsArticle.class));
+    }
+
+
+    @Test
+    void rejectsUnsafeImageUrlBeforeSavingArticle() {
+        when(urlValidator.requireSafe("https://news.com/item2")).thenReturn("https://news.com/item2");
+        when(urlValidator.requireSafe("javascript:alert(1)"))
+                .thenThrow(new ApiException(HttpStatus.BAD_REQUEST, "Invalid URL scheme"));
+
+        assertThrows(ApiException.class, () -> ingestionService.ingestArticle(
+                "ext-unsafe-image", "Safe title", "Description", "Content",
+                "https://news.com/item2", "javascript:alert(1)", "Cyber Wire",
+                "https://news.com", "Analyst", NewsCategory.CYBERSECURITY, LocalDateTime.now()
+        ));
+
+        verify(articleRepository, never()).save(any(NewsArticle.class));
     }
 
     @Test
