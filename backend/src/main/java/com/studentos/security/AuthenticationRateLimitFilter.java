@@ -12,7 +12,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -23,10 +22,14 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
     private static final Map<String, LimitType> LIMITED_PATHS = Map.ofEntries(
             Map.entry("/api/auth/login", LimitType.LOGIN),
             Map.entry("/api/auth/register", LimitType.REGISTRATION),
+            Map.entry("/api/auth/forgot-password", LimitType.PASSWORD_RESET),
+            Map.entry("/api/auth/reset-password", LimitType.PASSWORD_RESET),
             Map.entry("/api/auth/email/send-otp", LimitType.OTP),
             Map.entry("/api/auth/phone/send-otp", LimitType.OTP),
             Map.entry("/api/auth/email/send-login-otp", LimitType.OTP),
             Map.entry("/api/auth/phone/send-login-otp", LimitType.OTP),
+            Map.entry("/api/auth/email/verify-otp", LimitType.OTP),
+            Map.entry("/api/auth/phone/verify-otp", LimitType.OTP),
             Map.entry("/api/auth/email/verify-login-otp", LimitType.OTP),
             Map.entry("/api/auth/phone/verify-login-otp", LimitType.OTP));
 
@@ -36,17 +39,20 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
     private final int loginMax;
     private final int registrationMax;
     private final int otpMax;
+    private final int passwordResetMax;
 
     public AuthenticationRateLimitFilter(ObjectMapper objectMapper,
             @Value("${app.rate-limit.auth.window-seconds:60}") long windowSeconds,
             @Value("${app.rate-limit.auth.login-max:10}") int loginMax,
             @Value("${app.rate-limit.auth.registration-max:5}") int registrationMax,
-            @Value("${app.rate-limit.auth.otp-max:10}") int otpMax) {
+            @Value("${app.rate-limit.auth.otp-max:10}") int otpMax,
+            @Value("${app.rate-limit.auth.password-reset-max:5}") int passwordResetMax) {
         this.objectMapper = objectMapper;
         this.windowMillis = Math.max(1, windowSeconds) * 1000;
         this.loginMax = Math.max(1, loginMax);
         this.registrationMax = Math.max(1, registrationMax);
         this.otpMax = Math.max(1, otpMax);
+        this.passwordResetMax = Math.max(1, passwordResetMax);
     }
 
     @Override
@@ -67,6 +73,7 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
             case LOGIN -> loginMax;
             case REGISTRATION -> registrationMax;
             case OTP -> otpMax;
+            case PASSWORD_RESET -> passwordResetMax;
         };
         if (attempts > limit) {
             long retryAfter = Math.max(1, (windowMillis - (now - window.startedAt) + 999) / 1000);
@@ -89,7 +96,7 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
         return request.getRemoteAddr();
     }
 
-    private enum LimitType { LOGIN, REGISTRATION, OTP }
+    private enum LimitType { LOGIN, REGISTRATION, OTP, PASSWORD_RESET }
 
     private static final class Window {
         private final long startedAt;
