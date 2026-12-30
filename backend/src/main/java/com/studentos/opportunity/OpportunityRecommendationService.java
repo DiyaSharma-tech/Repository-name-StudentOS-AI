@@ -49,7 +49,7 @@ public class OpportunityRecommendationService {
         this.matchService = matchService;
         this.searchService = searchService;
         this.defaultLimit = defaultLimit;
-        this.maxScan = maxScan;
+        this.maxScan = Math.max(1, maxScan);
     }
 
     @Transactional(readOnly = true)
