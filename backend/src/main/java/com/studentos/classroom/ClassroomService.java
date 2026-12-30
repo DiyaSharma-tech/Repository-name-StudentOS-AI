@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -40,11 +39,14 @@ public class ClassroomService {
     @Transactional(readOnly = true)
     public List<SubjectSummaryDTO> getSubjects(Long userId) {
         List<Subject> subjects = subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc();
-        Map<Long, Long> completedPerSubject = completedPerSubject(userId);
+        Map<Long, SubjectTopicProgressProjection> progressBySubject = subjectRepository
+                .findActiveSubjectProgress(userId).stream()
+                .collect(Collectors.toMap(SubjectTopicProgressProjection::getSubjectId, Function.identity()));
         return subjects.stream()
                 .map(subject -> {
-                    long total = topicRepository.countBySubjectIdAndActiveTrue(subject.getId());
-                    long completed = Math.min(completedPerSubject.getOrDefault(subject.getId(), 0L), total);
+                    SubjectTopicProgressProjection progress = progressBySubject.get(subject.getId());
+                    long total = progress == null ? 0 : progress.getTotalTopics();
+                    long completed = progress == null ? 0 : Math.min(progress.getCompletedTopics(), total);
                     return new SubjectSummaryDTO(
                             subject.getId(), subject.getName(), subject.getCode(), subject.getDescription(),
                             subject.getIcon(), subject.getDifficulty().name(),
@@ -97,20 +99,9 @@ public class ClassroomService {
                 resources);
     }
 
-    private Map<Long, Long> completedPerSubject(Long userId) {
-        Map<Long, Long> raw = topicProgressRepository.findCompletedActiveTopicIdsByUserId(userId).stream()
-                .collect(Collectors.groupingBy(
-                        id -> topicRepository.findById(id).map(Topic::getSubjectId).orElse(-1L),
-                        Collectors.counting()));
-        raw.remove(-1L);
-        return raw;
-    }
-
     private Map<Long, TopicProgress> progressByTopic(Long userId, List<Long> topicIds) {
-        return topicIds.stream()
-                .map(id -> topicProgressRepository.findByUserIdAndTopicId(userId, id))
-                .filter(Optional::isPresent)
-                .map(Optional::get)
+        if (topicIds.isEmpty()) return Map.of();
+        return topicProgressRepository.findByUserIdAndTopicIdIn(userId, topicIds).stream()
                 .collect(Collectors.toMap(TopicProgress::getTopicId, Function.identity()));
     }
 
