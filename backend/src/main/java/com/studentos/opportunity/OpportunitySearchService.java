@@ -86,7 +86,8 @@ public class OpportunitySearchService {
         if (!personalized) {
             Pageable pageable = PageRequest.of(filter.page(), filter.size(), sortFor(filter.sort()));
             Page<Opportunity> page = opportunityRepository.findAll(spec, pageable);
-            return page.map(o -> toCard(userId, o, null, null));
+            return new PageImpl<>(toCards(userId, page.getContent(), Map.of(), Map.of()), pageable,
+                    page.getTotalElements());
         }
 
         Pageable scan = PageRequest.of(0, maxScan, Sort.by(Sort.Order.asc("applicationDeadline")));
@@ -125,9 +126,13 @@ public class OpportunitySearchService {
 
         int from = Math.min(filter.page() * filter.size(), scored.size());
         int to = Math.min(from + filter.size(), scored.size());
-        List<OpportunityDTO> content = scored.subList(from, to).stream()
-                .map(s -> toCard(userId, s.opportunity, s.match, s.eligibilityStatus))
-                .toList();
+        List<Scored> selected = scored.subList(from, to);
+        List<Opportunity> selectedOpportunities = selected.stream().map(Scored::opportunity).toList();
+        Map<Long, Integer> matches = selected.stream().collect(Collectors.toMap(
+                item -> item.opportunity.getId(), Scored::match));
+        Map<Long, String> eligibilities = selected.stream().collect(Collectors.toMap(
+                item -> item.opportunity.getId(), Scored::eligibilityStatus));
+        List<OpportunityDTO> content = toCards(userId, selectedOpportunities, matches, eligibilities);
         return new PageImpl<>(content, PageRequest.of(filter.page(), filter.size()), scored.size());
     }
 
@@ -225,41 +230,43 @@ public class OpportunitySearchService {
                 .toList();
     }
 
-    private OpportunityDTO toCard(Long userId, Opportunity o, Integer match, String eligibilityStatus) {
-        OpportunityRequirement req = requirementOf(o.getId());
-        Map<Long, String> companyNames = null;
-        String companyName = null;
-        if (o.getCompanyId() != null) {
-            companyName = companyRepository.findById(o.getCompanyId()).map(c -> c.getName()).orElse(null);
-        }
-        boolean saved = savedIds(userId).contains(o.getId());
-        OpportunityApplication app = applicationOf(userId, o.getId());
-        String status = o.effectiveStatus(LocalDateTime.now()).name();
-        Long days = deadlineDays(o.getApplicationDeadline());
-        return OpportunityDTO.card(o, companyName, status,
-                req == null ? List.of() : req.getRequiredSkills(),
-                req == null ? List.of() : req.getPreferredSkills(),
-                days, saved, app != null, app == null ? null : app.getStatus().name(),
-                eligibilityStatus, match);
-    }
+    private List<OpportunityDTO> toCards(Long userId, List<Opportunity> opportunities,
+                                         Map<Long, Integer> matches,
+                                         Map<Long, String> eligibilities) {
+        if (opportunities.isEmpty()) return List.of();
+        List<Long> opportunityIds = opportunities.stream().map(Opportunity::getId).toList();
+        Set<Long> companyIds = opportunities.stream().map(Opportunity::getCompanyId)
+                .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+        Map<Long, OpportunityRequirement> requirements = requirementRepository
+                .findByOpportunityIdIn(opportunityIds).stream()
+                .collect(Collectors.toMap(OpportunityRequirement::getOpportunityId, Function.identity(),
+                        (first, ignored) -> first));
+        Map<Long, String> companyNames = companyRepository.findAllById(companyIds).stream()
+                .collect(Collectors.toMap(company -> company.getId(), company -> company.getName()));
+        Set<Long> saved = savedOpportunityRepository.findByUserIdOrderBySavedAtDesc(userId).stream()
+                .map(item -> item.getOpportunityId()).collect(Collectors.toSet());
+        Map<Long, OpportunityApplication> applications = applicationRepository
+                .findByUserIdAndOpportunityIdIn(userId, opportunityIds).stream()
+                .collect(Collectors.toMap(OpportunityApplication::getOpportunityId, Function.identity(),
+                        (first, ignored) -> first));
 
-    private Set<Long> savedIds(Long userId) {
-        Set<Long> set = new LinkedHashSet<>();
-        savedOpportunityRepository.findByUserIdOrderBySavedAtDesc(userId)
-                .forEach(s -> set.add(s.getOpportunityId()));
-        return set;
+        LocalDateTime now = LocalDateTime.now();
+        return opportunities.stream().map(opportunity -> {
+            Long id = opportunity.getId();
+            OpportunityRequirement requirement = requirements.get(id);
+            OpportunityApplication application = applications.get(id);
+            return OpportunityDTO.card(opportunity, companyNames.get(opportunity.getCompanyId()),
+                    opportunity.effectiveStatus(now).name(),
+                    requirement == null ? List.of() : requirement.getRequiredSkills(),
+                    requirement == null ? List.of() : requirement.getPreferredSkills(),
+                    deadlineDays(opportunity.getApplicationDeadline()), saved.contains(id),
+                    application != null, application == null ? null : application.getStatus().name(),
+                    eligibilities.get(id), matches.get(id));
+        }).toList();
     }
 
     private boolean isSaved(Long userId, Long opportunityId) {
         return savedOpportunityRepository.existsByUserIdAndOpportunityId(userId, opportunityId);
-    }
-
-    private OpportunityApplication applicationOf(Long userId, Long opportunityId) {
-        return applicationRepository.findByUserIdAndOpportunityId(userId, opportunityId).orElse(null);
-    }
-
-    private OpportunityRequirement requirementOf(Long opportunityId) {
-        return requirementRepository.findByOpportunityId(opportunityId).orElse(null);
     }
 
     private static Long deadlineDays(LocalDateTime deadline) {
