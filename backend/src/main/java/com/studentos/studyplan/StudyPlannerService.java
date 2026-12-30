@@ -324,14 +324,13 @@ public class StudyPlannerService {
     }
 
     private void addRoadmapCandidate(Long userId, List<Candidate> list) {
-        roadmapRepository.findFirstByUserIdAndStatusOrderByVersionDesc(userId, Roadmap.Status.ACTIVE)
-                .flatMap(r -> milestoneRepository.findFirstByRoadmapIdAndStatusInOrderBySequenceAsc(
-                        r.getId(), List.of(RoadmapMilestone.Status.IN_PROGRESS, RoadmapMilestone.Status.AVAILABLE)))
+        milestoneRepository.findNextForUser(userId, Roadmap.Status.ACTIVE,
+                        List.of(RoadmapMilestone.Status.IN_PROGRESS, RoadmapMilestone.Status.AVAILABLE))
                 .ifPresent(m -> list.add(candidate(m.getTitle(), StudyTask.Type.ROADMAP,
                         "Move the next roadmap milestone forward.",
                         40, StudyTask.Priority.MEDIUM, StudyTask.Source.ROADMAP,
                         "This is the next available milestone in your active roadmap.",
-                        "/roadmap.html", "ROADMAP_MILESTONE", m.getId())));
+                        "/roadmap.html", "ROADMAP_MILESTONE", m.getMilestoneId())));
     }
 
     private void addResumeCandidate(Long userId, List<Candidate> list) {
