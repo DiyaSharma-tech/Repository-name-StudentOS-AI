@@ -62,6 +62,10 @@ class NewsTrendingServiceTest {
 
         when(articleRepository.findTrendingArticles(eq(NewsArticle.Status.ACTIVE), any(), any()))
                 .thenReturn(List.of(highlyActiveRecent, oldArticle));
+        when(savedNewsRepository.findByUserIdAndNewsArticleIdIn(eq(10L), any()))
+                .thenReturn(List.of());
+        when(readHistoryRepository.findByUserIdAndNewsArticleIdIn(eq(10L), any()))
+                .thenReturn(List.of());
 
         List<TrendingNewsDTO> list = trendingService.getTrending(10L, 5);
 
