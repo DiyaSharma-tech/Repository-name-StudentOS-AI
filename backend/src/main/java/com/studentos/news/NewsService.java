@@ -308,8 +308,13 @@ public class NewsService {
         long totalSaves = savedNewsRepository.count();
 
         Map<String, Long> byCategory = new LinkedHashMap<>();
-        for (NewsCategory c : NewsCategory.values()) {
-            byCategory.put(c.name(), articleRepository.countByCategory(c));
+        for (NewsCategory category : NewsCategory.values()) {
+            byCategory.put(category.name(), 0L);
+        }
+        for (Object[] row : articleRepository.countArticlesGroupedByCategory()) {
+            NewsCategory category = (NewsCategory) row[0];
+            Number count = (Number) row[1];
+            byCategory.put(category.name(), count.longValue());
         }
 
         Map<String, Long> bySource = new LinkedHashMap<>();
