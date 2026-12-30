@@ -144,9 +144,9 @@ public class OpportunityController {
         Opportunity opportunity = opportunityRepository.findById(opportunityId)
                 .orElseThrow(() -> new ResourceNotFoundException("Opportunity not found"));
         activityService.record(principal.id(), opportunityId, OpportunityActivity.ActivityType.VIEWED);
-        OpportunityDTO card = searchService.card(principal.id(), opportunity);
-        OpportunityEligibilityDTO eligibility = eligibilityService.check(principal.id(), opportunity);
         OpportunityMatchDTO match = matchService.match(principal.id(), opportunity);
+        OpportunityDTO card = searchService.card(principal.id(), opportunity, match);
+        OpportunityEligibilityDTO eligibility = eligibilityService.check(principal.id(), opportunity);
         String applicationUrl = opportunity.getApplicationUrl();
         if (applicationUrl != null) {
             try {
