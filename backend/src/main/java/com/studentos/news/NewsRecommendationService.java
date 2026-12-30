@@ -53,7 +53,7 @@ public class NewsRecommendationService {
         }
 
         StudentProfile profile = profileRepository.findByUserId(userId).orElse(null);
-        List<Resume> resumes = resumeRepository.findByUserIdOrderByUpdatedAtDesc(userId);
+        List<Resume> resumes = resumeRepository.findByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId);
 
         Set<String> skills = new HashSet<>();
         Set<String> interests = new HashSet<>();
