@@ -78,7 +78,7 @@ class NewsRecommendationServiceTest {
         when(articleRepository.findTop100ByStatusOrderByPublishedAtDesc(NewsArticle.Status.ACTIVE))
                 .thenReturn(List.of(a1, a2));
         when(profileRepository.findByUserId(userId)).thenReturn(Optional.of(profile));
-        when(resumeRepository.findByUserIdOrderByUpdatedAtDesc(userId)).thenReturn(List.of());
+        when(resumeRepository.findByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId)).thenReturn(List.of());
         when(savedNewsRepository.findByUserId(userId)).thenReturn(List.of());
         when(readHistoryRepository.findByUserId(userId)).thenReturn(List.of());
 
