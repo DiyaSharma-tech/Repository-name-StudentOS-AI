@@ -94,7 +94,8 @@ class NewsServiceTest {
         assertTrue(dto.savedStatus());
         assertFalse(dto.readStatus());
         assertEquals(85, dto.relevanceScore());
-        assertEquals(6, article.getViewCount()); // Incremented
+        assertEquals(6, dto.viewCount()); // Response reflects this request's increment
+        assertEquals(5, article.getViewCount()); // Atomic database update does not mutate the detached snapshot
         verify(articleRepository).incrementViewCount(articleId);
     }
 
