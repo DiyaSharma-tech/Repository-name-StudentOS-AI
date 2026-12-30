@@ -155,8 +155,20 @@ public class AIAssistantService {
 
     @Transactional(readOnly = true)
     public List<AIConversationDTO> getConversations(Long userId) {
-        return conversationRepository.findByUserIdAndStatusOrderByUpdatedAtDesc(userId, AIConversation.Status.ACTIVE)
-                .stream().map(this::toConversationDTO).toList();
+        List<AIConversation> conversations = conversationRepository
+                .findByUserIdAndStatusOrderByUpdatedAtDesc(userId, AIConversation.Status.ACTIVE);
+        if (conversations.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> conversationIds = conversations.stream().map(AIConversation::getId).toList();
+        Map<Long, AIMessage> latestMessages = messageRepository
+                .findLatestMessagesByConversationIds(conversationIds, AIMessage.Role.SYSTEM).stream()
+                .collect(java.util.stream.Collectors.toMap(AIMessage::getConversationId, m -> m));
+
+        return conversations.stream()
+                .map(conversation -> toConversationDTO(conversation, latestMessages.get(conversation.getId())))
+                .toList();
     }
 
     @Transactional
@@ -441,11 +453,11 @@ public class AIAssistantService {
         return messageRepository.save(msg);
     }
 
-    private AIConversationDTO toConversationDTO(AIConversation c) {
-        List<AIMessage> msgs = messageRepository.findTop20ByConversationIdAndRoleNotInOrderByCreatedAtDesc(c.getId(), List.of(AIMessage.Role.SYSTEM));
-        String preview = msgs.isEmpty() ? "" : msgs.get(0).getContent();
+    private AIConversationDTO toConversationDTO(AIConversation conversation, AIMessage latestMessage) {
+        String preview = latestMessage == null ? "" : latestMessage.getContent();
         if (preview.length() > 120) preview = preview.substring(0, 120) + "...";
-        return new AIConversationDTO(c.getId(), c.getTitle(), c.getContextType().name(), preview, c.getUpdatedAt());
+        return new AIConversationDTO(conversation.getId(), conversation.getTitle(),
+                conversation.getContextType().name(), preview, conversation.getUpdatedAt());
     }
 
     private String buildTitle(String message) {
