@@ -136,3 +136,18 @@ SET @sql_drop_app_opp_only = IF(
 PREPARE stmt_drop_app_opp_only FROM @sql_drop_app_opp_only;
 EXECUTE stmt_drop_app_opp_only;
 DEALLOCATE PREPARE stmt_drop_app_opp_only;
+
+SET @has_history_application_only = (
+  SELECT COUNT(*) FROM information_schema.statistics
+  WHERE table_schema = DATABASE()
+    AND table_name = 'opportunity_application_history'
+    AND index_name = 'idx_opp_app_history_application'
+);
+SET @sql_drop_history_application_only = IF(
+  @has_history_application_only > 0,
+  'DROP INDEX idx_opp_app_history_application ON opportunity_application_history',
+  'SELECT 1'
+);
+PREPARE stmt_drop_history_application_only FROM @sql_drop_history_application_only;
+EXECUTE stmt_drop_history_application_only;
+DEALLOCATE PREPARE stmt_drop_history_application_only;
