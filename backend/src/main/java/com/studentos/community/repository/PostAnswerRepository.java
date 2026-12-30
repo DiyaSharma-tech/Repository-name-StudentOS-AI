@@ -15,5 +15,6 @@ public interface PostAnswerRepository extends JpaRepository<PostAnswer, Long> {
     Page<PostAnswer> findByPostIdAndDeletedAtIsNull(Long postId, Pageable pageable);
     Optional<PostAnswer> findByPostIdAndIsAcceptedTrue(Long postId);
     long countByPostIdAndDeletedAtIsNull(Long postId);
+    long countByUserIdAndDeletedAtIsNull(Long userId);
     List<PostAnswer> findByUserIdAndDeletedAtIsNull(Long userId);
 }
