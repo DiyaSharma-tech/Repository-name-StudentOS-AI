@@ -51,7 +51,7 @@ class ProgressServiceTest {
 
         ClassroomProgressDTO result = progressService.getOverallProgress(9L);
 
-        org.junit.jupiter.api.Assertions.assertEquals(50, result.overallPercentage());
+        org.junit.jupiter.api.Assertions.assertEquals(50, result.overallProgress());
         org.junit.jupiter.api.Assertions.assertEquals(1L, result.completedTopics());
         org.junit.jupiter.api.Assertions.assertEquals(2L, result.totalTopics());
         verify(topicProgressRepository).countCompletedByUserInActiveSubjects(9L);
