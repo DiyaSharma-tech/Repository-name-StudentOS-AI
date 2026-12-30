@@ -207,6 +207,11 @@ public class CommunityController {
     public ApiResponse<Map<String, Object>> summarizePost(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long id) {
+        var post = service.requirePost(id);
+        if (!service.postVisible(principal.id(), post)) {
+            throw new com.studentos.common.ApiException(
+                    org.springframework.http.HttpStatus.FORBIDDEN, "Forbidden.");
+        }
         return ApiResponse.success(aiService.summarizeDiscussion(id));
     }
 
