@@ -42,6 +42,12 @@ public class OpportunityEligibilityService {
 
     @Transactional(readOnly = true)
     public OpportunityEligibilityDTO check(Long userId, Opportunity opportunity) {
+        return check(userId, opportunity, profileRepository.findByUserId(userId).orElse(null), null);
+    }
+
+    @Transactional(readOnly = true)
+    public OpportunityEligibilityDTO check(Long userId, Opportunity opportunity,
+                                           StudentProfile profile, java.util.Set<String> studentSkills) {
         OpportunityRequirement requirement =
                 requirementRepository.findByOpportunityId(opportunity.getId()).orElse(null);
 
@@ -53,15 +59,13 @@ public class OpportunityEligibilityService {
         transientDrive.setRequiredSkills(requirement == null
                 ? new ArrayList<>() : requirement.getRequiredSkills());
 
-        EligibilityDTO base = eligibilityService.checkDrive(userId, transientDrive);
+        EligibilityDTO base = eligibilityService.checkDrive(userId, transientDrive, profile, studentSkills);
 
         List<OpportunityEligibilityDTO.RequirementCheck> checks = new ArrayList<>();
         for (EligibilityDTO.RequirementCheck c : base.requirements()) {
             checks.add(new OpportunityEligibilityDTO.RequirementCheck(
                     c.name(), c.required(), c.student(), c.passed(), c.verified()));
         }
-
-        StudentProfile profile = profileRepository.findByUserId(userId).orElse(null);
 
         Integer gradYear = requirement == null ? null : requirement.getGraduationYear();
         if (gradYear != null) {
