@@ -268,25 +268,6 @@ public class OpportunitySearchService {
         }).toList();
     }
 
-    private Set<Long> savedIds(Long userId) {
-        Set<Long> set = new LinkedHashSet<>();
-        savedOpportunityRepository.findByUserIdOrderBySavedAtDesc(userId)
-                .forEach(s -> set.add(s.getOpportunityId()));
-        return set;
-    }
-
-    private boolean isSaved(Long userId, Long opportunityId) {
-        return savedOpportunityRepository.existsByUserIdAndOpportunityId(userId, opportunityId);
-    }
-
-    private OpportunityApplication applicationOf(Long userId, Long opportunityId) {
-        return applicationRepository.findByUserIdAndOpportunityId(userId, opportunityId).orElse(null);
-    }
-
-    private OpportunityRequirement requirementOf(Long opportunityId) {
-        return requirementRepository.findByOpportunityId(opportunityId).orElse(null);
-    }
-
     private static Long deadlineDays(LocalDateTime deadline) {
         if (deadline == null) return null;
         return java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), deadline.toLocalDate());
