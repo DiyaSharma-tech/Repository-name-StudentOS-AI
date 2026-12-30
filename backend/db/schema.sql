@@ -913,7 +913,6 @@ CREATE TABLE IF NOT EXISTS saved_opportunities (
   opportunity_id  BIGINT UNSIGNED NOT NULL,
   saved_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uk_saved_opportunities_user_opportunity (user_id, opportunity_id),
-  KEY idx_saved_opportunities_user (user_id),
   KEY idx_saved_user_saved_at (user_id, saved_at),
   KEY idx_saved_opportunities_opportunity (opportunity_id),
   CONSTRAINT fk_saved_opportunities_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
@@ -933,10 +932,8 @@ CREATE TABLE IF NOT EXISTS opportunity_applications (
   notes            TEXT NULL,
   cover_letter     TEXT NULL,
   UNIQUE KEY uk_opportunity_applications_user_opportunity (user_id, opportunity_id),
-  KEY idx_opportunity_applications_user (user_id),
   KEY idx_app_user_applied_at (user_id, applied_at),
   KEY idx_app_user_status_applied_at (user_id, status, applied_at),
-  KEY idx_opportunity_applications_opportunity (opportunity_id),
   KEY idx_app_opp_applied_at (opportunity_id, applied_at),
   KEY idx_app_opp_status_applied_at (opportunity_id, status, applied_at),
   KEY idx_opportunity_applications_status (status),
@@ -952,6 +949,7 @@ CREATE TABLE IF NOT EXISTS opportunity_application_history (
   notes             TEXT NULL,
   changed_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY idx_opp_app_history_application (application_id),
+  KEY idx_app_history_application_changed_at (application_id, changed_at),
   CONSTRAINT fk_opp_app_history_application FOREIGN KEY (application_id) REFERENCES opportunity_applications (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
