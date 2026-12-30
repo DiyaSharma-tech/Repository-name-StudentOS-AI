@@ -55,7 +55,6 @@ public class OpportunityUrlValidator {
             }
             return trimmed;
         } catch (IllegalArgumentException ex) {
-            if (ex instanceof ApiException apiException) throw apiException;
             throw new ApiException(HttpStatus.BAD_REQUEST, "Malformed application URL.");
         }
     }
