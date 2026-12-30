@@ -3,6 +3,7 @@ package com.studentos.competition;
 import com.studentos.common.ApiResponse;
 import com.studentos.security.UserPrincipal;
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,11 +37,13 @@ public class CompetitionController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'PLACEMENT_ADMIN')")
     public ApiResponse<CompetitionDtos.EventCard> create(@Valid @RequestBody CompetitionDtos.EventRequest request) {
         return ApiResponse.success(service.createEvent(request));
     }
 
     @PostMapping("/{id}/problems")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'PLACEMENT_ADMIN')")
     public ApiResponse<CompetitionDtos.ProblemView> addProblem(@PathVariable Long id, @Valid @RequestBody CompetitionDtos.ProblemRequest request) {
         return ApiResponse.success(service.addProblem(id, request));
     }
