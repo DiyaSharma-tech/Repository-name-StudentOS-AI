@@ -16,7 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -69,59 +72,49 @@ public class DeadlineReminderService {
     public void run() {
         if (!enabled) return;
         LocalDate today = LocalDate.now();
-        Set<Long> opportunityIds = new LinkedHashSet<>();
-        Set<Long> userIds = new LinkedHashSet<>();
-        savedOpportunityRepository.findAll().forEach(s -> {
-            opportunityIds.add(s.getOpportunityId());
-            userIds.add(s.getUserId());
-        });
-        applicationRepository.findAll().forEach(a -> {
-            if (a.getStatus() == OpportunityApplication.Status.INTERESTED
-                    || a.getStatus() == OpportunityApplication.Status.APPLIED
-                    || a.getStatus() == OpportunityApplication.Status.SHORTLISTED
-                    || a.getStatus() == OpportunityApplication.Status.INTERVIEW) {
-                opportunityIds.add(a.getOpportunityId());
-                userIds.add(a.getUserId());
-            }
-        });
+        LocalDateTime windowStart = today.atStartOfDay();
+        LocalDateTime windowEnd = today.plusDays(8).atStartOfDay();
+        Map<Long, Opportunity> opportunities = new LinkedHashMap<>();
+        opportunityRepository.findByStatusAndApplicationDeadlineBetween(
+                Opportunity.Status.ACTIVE, windowStart, windowEnd)
+                .forEach(opportunity -> opportunities.put(opportunity.getId(), opportunity));
+        if (opportunities.isEmpty()) return;
+
+        Set<Long> opportunityIds = opportunities.keySet();
+        Set<ReminderTarget> targets = new LinkedHashSet<>();
+        savedOpportunityRepository.findByOpportunityIdIn(opportunityIds).forEach(saved ->
+                targets.add(new ReminderTarget(saved.getUserId(), saved.getOpportunityId())));
+        applicationRepository.findByOpportunityIdInAndStatusIn(opportunityIds, List.of(
+                OpportunityApplication.Status.INTERESTED,
+                OpportunityApplication.Status.APPLIED,
+                OpportunityApplication.Status.SHORTLISTED,
+                OpportunityApplication.Status.INTERVIEW)).forEach(application ->
+                targets.add(new ReminderTarget(application.getUserId(), application.getOpportunityId())));
+
         int sent = 0;
-        for (Long userId : userIds) {
-            for (Long opportunityId : opportunityIds) {
-                if (!isInterested(userId, opportunityId)) continue;
-                Opportunity opportunity = opportunityRepository.findById(opportunityId).orElse(null);
-                if (opportunity == null) continue;
-                if (opportunity.effectiveStatus(LocalDateTime.now()) != Opportunity.Status.ACTIVE) continue;
-                if (opportunity.getApplicationDeadline() == null) continue;
-                long days = java.time.temporal.ChronoUnit.DAYS.between(
-                        today, opportunity.getApplicationDeadline().toLocalDate());
-                if (days == 7 || days == 3 || days == 1) {
-                    String type = "OPP_DEADLINE_" + days;
-                    if (notificationRepository.existsByUserIdAndTypeAndReferenceId(
-                            userId, type, opportunityId)) {
-                        continue;
-                    }
-                    notificationService.notify(userId, type, "Deadline reminder",
-                            "The application deadline for " + opportunity.getTitle()
-                                    + " is in " + days + " day" + (days == 1 ? "" : "s") + ".",
-                            opportunityId);
-                    sent++;
-                }
-            }
+        LocalDateTime now = LocalDateTime.now();
+        for (ReminderTarget target : targets) {
+            Opportunity opportunity = opportunities.get(target.opportunityId());
+            if (opportunity == null || opportunity.effectiveStatus(now) != Opportunity.Status.ACTIVE) continue;
+            if (opportunity.getApplicationDeadline() == null) continue;
+            long days = java.time.temporal.ChronoUnit.DAYS.between(
+                    today, opportunity.getApplicationDeadline().toLocalDate());
+            if (days != 7 && days != 3 && days != 1) continue;
+
+            String type = "OPP_DEADLINE_" + days;
+            if (notificationRepository.existsByUserIdAndTypeAndReferenceId(
+                    target.userId(), type, target.opportunityId())) continue;
+            notificationService.notify(target.userId(), type, "Deadline reminder",
+                    "The application deadline for " + opportunity.getTitle()
+                            + " is in " + days + " day" + (days == 1 ? "" : "s") + ".",
+                    target.opportunityId());
+            sent++;
         }
         if (sent > 0) {
             log.info("Opportunity deadline reminders sent: {}", sent);
         }
     }
 
-    private boolean isInterested(Long userId, Long opportunityId) {
-        if (savedOpportunityRepository.existsByUserIdAndOpportunityId(userId, opportunityId)) {
-            return true;
-        }
-        return applicationRepository.findByUserIdAndOpportunityId(userId, opportunityId)
-                .map(a -> a.getStatus() == OpportunityApplication.Status.INTERESTED
-                        || a.getStatus() == OpportunityApplication.Status.APPLIED
-                        || a.getStatus() == OpportunityApplication.Status.SHORTLISTED
-                        || a.getStatus() == OpportunityApplication.Status.INTERVIEW)
-                .orElse(false);
+    private record ReminderTarget(Long userId, Long opportunityId) {
     }
 }

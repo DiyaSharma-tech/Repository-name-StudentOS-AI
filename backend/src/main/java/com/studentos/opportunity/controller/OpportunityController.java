@@ -144,9 +144,9 @@ public class OpportunityController {
         Opportunity opportunity = opportunityRepository.findById(opportunityId)
                 .orElseThrow(() -> new ResourceNotFoundException("Opportunity not found"));
         activityService.record(principal.id(), opportunityId, OpportunityActivity.ActivityType.VIEWED);
-        OpportunityDTO card = searchService.card(principal.id(), opportunity);
-        OpportunityEligibilityDTO eligibility = eligibilityService.check(principal.id(), opportunity);
         OpportunityMatchDTO match = matchService.match(principal.id(), opportunity);
+        OpportunityDTO card = searchService.card(principal.id(), opportunity, match);
+        OpportunityEligibilityDTO eligibility = eligibilityService.check(principal.id(), opportunity);
         String applicationUrl = opportunity.getApplicationUrl();
         if (applicationUrl != null) {
             try {
@@ -213,14 +213,20 @@ public class OpportunityController {
     @GetMapping("/saved")
     public ApiResponse<List<OpportunityDTO>> saved(
             @AuthenticationPrincipal UserPrincipal principal) {
-        List<OpportunityDTO> result = savedOpportunityRepository
-                .findByUserIdOrderBySavedAtDesc(principal.id()).stream()
-                .map(s -> opportunityRepository.findById(s.getOpportunityId()))
-                .filter(java.util.Optional::isPresent)
-                .map(java.util.Optional::get)
-                .map(o -> searchService.card(principal.id(), o))
+        List<com.studentos.opportunity.entity.SavedOpportunity> saved =
+                savedOpportunityRepository.findByUserIdOrderBySavedAtDesc(principal.id());
+        List<Long> opportunityIds = saved.stream()
+                .map(com.studentos.opportunity.entity.SavedOpportunity::getOpportunityId)
+                .distinct().toList();
+        java.util.Map<Long, Opportunity> opportunities = opportunityRepository.findAllById(opportunityIds)
+                .stream()
+                .filter(o -> o.getStatus() != Opportunity.Status.DRAFT)
+                .collect(java.util.stream.Collectors.toMap(Opportunity::getId, o -> o));
+        List<Opportunity> ordered = saved.stream()
+                .map(item -> opportunities.get(item.getOpportunityId()))
+                .filter(java.util.Objects::nonNull)
                 .toList();
-        return ApiResponse.success(result);
+        return ApiResponse.success(searchService.cardsForSaved(principal.id(), ordered));
     }
 
     // ------------------------------------------------------------------

@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Collection;
 
 public interface OpportunityApplicationRepository extends JpaRepository<OpportunityApplication, Long>, JpaSpecificationExecutor<OpportunityApplication> {
 
@@ -18,6 +19,11 @@ public interface OpportunityApplicationRepository extends JpaRepository<Opportun
     Page<OpportunityApplication> findByUserIdAndStatus(Long userId, OpportunityApplication.Status status, Pageable pageable);
 
     Optional<OpportunityApplication> findByUserIdAndOpportunityId(Long userId, Long opportunityId);
+
+    List<OpportunityApplication> findByUserIdAndOpportunityIdIn(Long userId, List<Long> opportunityIds);
+
+    List<OpportunityApplication> findByOpportunityIdInAndStatusIn(
+            Collection<Long> opportunityIds, Collection<OpportunityApplication.Status> statuses);
 
     Optional<OpportunityApplication> findByUserIdAndId(Long userId, Long id);
 

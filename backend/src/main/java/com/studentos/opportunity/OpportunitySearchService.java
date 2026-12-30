@@ -71,7 +71,7 @@ public class OpportunitySearchService {
         this.matchService = matchService;
         this.eligibilityService = eligibilityService;
         this.companyRepository = companyRepository;
-        this.maxScan = maxScan;
+        this.maxScan = Math.max(1, maxScan);
     }
 
     @Transactional(readOnly = true)
@@ -86,15 +86,25 @@ public class OpportunitySearchService {
         if (!personalized) {
             Pageable pageable = PageRequest.of(filter.page(), filter.size(), sortFor(filter.sort()));
             Page<Opportunity> page = opportunityRepository.findAll(spec, pageable);
-            return page.map(o -> toCard(userId, o, null, null));
+            return new PageImpl<>(toCards(userId, page.getContent(), Map.of(), Map.of()),
+                    pageable, page.getTotalElements());
         }
 
         Pageable scan = PageRequest.of(0, maxScan, Sort.by(Sort.Order.asc("applicationDeadline")));
         List<Opportunity> pool = opportunityRepository.findAll(spec, scan).getContent();
 
+        Map<Long, OpportunityRequirement> scanRequirements = requirementRepository
+                .findByOpportunityIdIn(pool.stream().map(Opportunity::getId).toList()).stream()
+                .collect(Collectors.toMap(OpportunityRequirement::getOpportunityId, Function.identity()));
+        Set<Long> scanSavedIds = savedOpportunityRepository.findByUserIdAndOpportunityIdIn(userId, pool.stream()
+                .map(Opportunity::getId).toList()).stream()
+                .map(s -> s.getOpportunityId()).collect(Collectors.toSet());
+        Map<Long, OpportunityMatchDTO> matchResults = matchService.matchAll(userId, pool, scanRequirements);
         List<Scored> scored = pool.stream()
-                .map(o -> new Scored(o, matchService.match(userId, o).overallMatch(),
-                        eligibilityService.check(userId, o).status()))
+                .map(o -> {
+                    OpportunityMatchDTO match = matchResults.get(o.getId());
+                    return new Scored(o, match.overallMatch(), match.eligibilityStatus());
+                })
                 .collect(Collectors.toList());
 
         if (filter.eligible() != null) {
@@ -103,12 +113,12 @@ public class OpportunitySearchService {
                     : "ELIGIBLE".equals(s.eligibilityStatus));
         }
         if (filter.saved() != null) {
-            scored.removeIf(s -> filter.saved() != isSaved(userId, s.opportunity.getId()));
+            scored.removeIf(s -> filter.saved() != scanSavedIds.contains(s.opportunity.getId()));
         }
         if (hasText(filter.skills())) {
             Set<String> wanted = skills(filter.skills());
             scored.removeIf(s -> {
-                OpportunityRequirement req = requirementOf(s.opportunity.getId());
+                OpportunityRequirement req = scanRequirements.get(s.opportunity.getId());
                 return wanted.stream().anyMatch(w -> normalizeList(req == null ? null
                         : req.getRequiredSkills()).stream().noneMatch(skill -> skill.equals(w)));
             });
@@ -125,9 +135,18 @@ public class OpportunitySearchService {
 
         int from = Math.min(filter.page() * filter.size(), scored.size());
         int to = Math.min(from + filter.size(), scored.size());
-        List<OpportunityDTO> content = scored.subList(from, to).stream()
-                .map(s -> toCard(userId, s.opportunity, s.match, s.eligibilityStatus))
-                .toList();
+        List<Scored> selected = scored.subList(from, to);
+        List<Opportunity> selectedOpportunities = selected.stream().map(Scored::opportunity).toList();
+        Map<Long, Integer> matchScores = selected.stream().collect(Collectors.toMap(
+                s -> s.opportunity.getId(), Scored::match));
+        Map<Long, String> eligibilityStatuses = selected.stream().collect(Collectors.toMap(
+                s -> s.opportunity.getId(), Scored::eligibilityStatus));
+        List<Long> selectedIds = selectedOpportunities.stream().map(Opportunity::getId).toList();
+        Map<Long, OpportunityApplication> selectedApplications = applicationRepository
+                .findByUserIdAndOpportunityIdIn(userId, selectedIds).stream()
+                .collect(Collectors.toMap(OpportunityApplication::getOpportunityId, Function.identity()));
+        List<OpportunityDTO> content = toCards(userId, selectedOpportunities,
+                matchScores, eligibilityStatuses, scanRequirements, scanSavedIds, selectedApplications);
         return new PageImpl<>(content, PageRequest.of(filter.page(), filter.size()), scored.size());
     }
 
@@ -225,14 +244,72 @@ public class OpportunitySearchService {
                 .toList();
     }
 
+    /**
+     * Build a page of cards with bounded bulk reads instead of querying
+     * requirements, company, saved state and applications once per card.
+     */
+    List<OpportunityDTO> cardsForRecommendations(Long userId, List<Opportunity> opportunities,
+                                                   Map<Long, Integer> matches,
+                                                   Map<Long, String> eligibilityStatuses) {
+        return toCards(userId, opportunities, matches, eligibilityStatuses);
+    }
+
+    private List<OpportunityDTO> toCards(Long userId, List<Opportunity> opportunities,
+                                         Map<Long, Integer> matches,
+                                         Map<Long, String> eligibilityStatuses) {
+        if (opportunities.isEmpty()) return List.of();
+        List<Long> ids = opportunities.stream().map(Opportunity::getId).toList();
+        Map<Long, OpportunityRequirement> requirements = requirementRepository.findByOpportunityIdIn(ids)
+                .stream().collect(Collectors.toMap(OpportunityRequirement::getOpportunityId, Function.identity()));
+        return toCards(userId, opportunities, matches, eligibilityStatuses, requirements);
+    }
+
+    private List<OpportunityDTO> toCards(Long userId, List<Opportunity> opportunities,
+                                         Map<Long, Integer> matches,
+                                         Map<Long, String> eligibilityStatuses,
+                                         Map<Long, OpportunityRequirement> requirements) {
+        if (opportunities.isEmpty()) return List.of();
+        List<Long> ids = opportunities.stream().map(Opportunity::getId).toList();
+        Set<Long> saved = savedOpportunityRepository.findByUserIdAndOpportunityIdIn(userId, ids).stream()
+                .map(s -> s.getOpportunityId()).collect(Collectors.toSet());
+        Map<Long, OpportunityApplication> applications = applicationRepository
+                .findByUserIdAndOpportunityIdIn(userId, ids).stream()
+                .collect(Collectors.toMap(OpportunityApplication::getOpportunityId, Function.identity()));
+        return toCards(userId, opportunities, matches, eligibilityStatuses, requirements, saved, applications);
+    }
+
+    private List<OpportunityDTO> toCards(Long userId, List<Opportunity> opportunities,
+                                         Map<Long, Integer> matches,
+                                         Map<Long, String> eligibilityStatuses,
+                                         Map<Long, OpportunityRequirement> requirements,
+                                         Set<Long> saved,
+                                         Map<Long, OpportunityApplication> applications) {
+        if (opportunities.isEmpty()) return List.of();
+        List<Long> companyIds = opportunities.stream().map(Opportunity::getCompanyId)
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        Map<Long, String> companyNames = companyRepository.findAllById(companyIds).stream()
+                .collect(Collectors.toMap(c -> c.getId(), c -> c.getName()));
+
+        return opportunities.stream().map(o -> {
+            OpportunityRequirement req = requirements.get(o.getId());
+            OpportunityApplication app = applications.get(o.getId());
+            return OpportunityDTO.card(o, companyNames.get(o.getCompanyId()),
+                    o.effectiveStatus(LocalDateTime.now()).name(),
+                    req == null ? List.of() : req.getRequiredSkills(),
+                    req == null ? List.of() : req.getPreferredSkills(),
+                    deadlineDays(o.getApplicationDeadline()), saved.contains(o.getId()),
+                    app != null, app == null ? null : app.getStatus().name(),
+                    eligibilityStatuses.get(o.getId()), matches.get(o.getId()));
+        }).toList();
+    }
+
     private OpportunityDTO toCard(Long userId, Opportunity o, Integer match, String eligibilityStatus) {
         OpportunityRequirement req = requirementOf(o.getId());
-        Map<Long, String> companyNames = null;
         String companyName = null;
         if (o.getCompanyId() != null) {
             companyName = companyRepository.findById(o.getCompanyId()).map(c -> c.getName()).orElse(null);
         }
-        boolean saved = savedIds(userId).contains(o.getId());
+        boolean saved = savedOpportunityRepository.existsByUserIdAndOpportunityId(userId, o.getId());
         OpportunityApplication app = applicationOf(userId, o.getId());
         String status = o.effectiveStatus(LocalDateTime.now()).name();
         Long days = deadlineDays(o.getApplicationDeadline());
@@ -241,17 +318,6 @@ public class OpportunitySearchService {
                 req == null ? List.of() : req.getPreferredSkills(),
                 days, saved, app != null, app == null ? null : app.getStatus().name(),
                 eligibilityStatus, match);
-    }
-
-    private Set<Long> savedIds(Long userId) {
-        Set<Long> set = new LinkedHashSet<>();
-        savedOpportunityRepository.findByUserIdOrderBySavedAtDesc(userId)
-                .forEach(s -> set.add(s.getOpportunityId()));
-        return set;
-    }
-
-    private boolean isSaved(Long userId, Long opportunityId) {
-        return savedOpportunityRepository.existsByUserIdAndOpportunityId(userId, opportunityId);
     }
 
     private OpportunityApplication applicationOf(Long userId, Long opportunityId) {
@@ -303,12 +369,37 @@ public class OpportunitySearchService {
                 : companyRepository.findById(companyId).map(c -> c.getName()).orElse(null);
     }
 
+    /**
+     * Build saved-opportunity cards in bounded bulk queries. Preserve the
+     * caller's saved ordering while avoiding one match/card query per item.
+     */
+    @Transactional(readOnly = true)
+    public List<OpportunityDTO> cardsForSaved(Long userId, List<Opportunity> opportunities) {
+        if (opportunities.isEmpty()) return List.of();
+        List<Long> ids = opportunities.stream().map(Opportunity::getId).toList();
+        Map<Long, OpportunityRequirement> requirements = requirementRepository.findByOpportunityIdIn(ids)
+                .stream().collect(Collectors.toMap(OpportunityRequirement::getOpportunityId, Function.identity()));
+        Map<Long, OpportunityMatchDTO> matchResults = matchService.matchAll(userId, opportunities, requirements);
+        Map<Long, Integer> matches = new LinkedHashMap<>();
+        Map<Long, String> eligibility = new LinkedHashMap<>();
+        matchResults.forEach((id, result) -> {
+            matches.put(id, result.overallMatch());
+            eligibility.put(id, result.eligibilityStatus());
+        });
+        return toCards(userId, opportunities, matches, eligibility, requirements);
+    }
+
     /** Personalized card for a single opportunity (saved list / details). */
     @Transactional(readOnly = true)
     public OpportunityDTO card(Long userId, Opportunity opportunity) {
         OpportunityMatchDTO match = matchService.match(userId, opportunity);
-        String eligibility = eligibilityService.check(userId, opportunity).status();
-        return toCard(userId, opportunity, match.overallMatch(), eligibility);
+        return card(userId, opportunity, match);
+    }
+
+    /** Build a card from a match result already computed by the caller. */
+    @Transactional(readOnly = true)
+    public OpportunityDTO card(Long userId, Opportunity opportunity, OpportunityMatchDTO match) {
+        return toCard(userId, opportunity, match.overallMatch(), match.eligibilityStatus());
     }
 
     static Opportunity.Type parseType(String value) {

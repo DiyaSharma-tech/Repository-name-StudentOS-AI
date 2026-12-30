@@ -7,7 +7,6 @@ import com.studentos.opportunity.entity.Opportunity;
 import com.studentos.opportunity.entity.OpportunityRequirement;
 import com.studentos.opportunity.repository.OpportunityRepository;
 import com.studentos.opportunity.repository.OpportunityRequirementRepository;
-import com.studentos.opportunity.repository.SavedOpportunityRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -18,7 +17,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Personalized recommendations (US-OPP-15/41/42). Ranking priority:
@@ -32,9 +33,7 @@ public class OpportunityRecommendationService {
     private final OpportunityRepository opportunityRepository;
     private final OpportunityRequirementRepository requirementRepository;
     private final OpportunityMatchService matchService;
-    private final OpportunityEligibilityService eligibilityService;
     private final OpportunitySearchService searchService;
-    private final SavedOpportunityRepository savedOpportunityRepository;
 
     private final int defaultLimit;
     private final int maxScan;
@@ -42,34 +41,32 @@ public class OpportunityRecommendationService {
     public OpportunityRecommendationService(OpportunityRepository opportunityRepository,
                                             OpportunityRequirementRepository requirementRepository,
                                             OpportunityMatchService matchService,
-                                            OpportunityEligibilityService eligibilityService,
                                             OpportunitySearchService searchService,
-                                            SavedOpportunityRepository savedOpportunityRepository,
                                             @Value("${studentos.opportunity.recommended.limit:8}") int defaultLimit,
                                             @Value("${studentos.opportunity.max-scan:400}") int maxScan) {
         this.opportunityRepository = opportunityRepository;
         this.requirementRepository = requirementRepository;
         this.matchService = matchService;
-        this.eligibilityService = eligibilityService;
         this.searchService = searchService;
-        this.savedOpportunityRepository = savedOpportunityRepository;
         this.defaultLimit = defaultLimit;
-        this.maxScan = maxScan;
+        this.maxScan = Math.max(1, maxScan);
     }
 
     @Transactional(readOnly = true)
     public List<RecommendationDTO> recommend(Long userId, Integer limit) {
-        int take = Math.min(limit == null ? defaultLimit : limit, 10);
+        int take = Math.max(0, Math.min(limit == null ? defaultLimit : limit, 10));
         List<Opportunity> pool = opportunityRepository.findAll(
                         (root, query, cb) -> cb.equal(root.get("status"), Opportunity.Status.ACTIVE),
                         PageRequest.of(0, maxScan)).getContent();
 
+        List<Opportunity> activePool = pool.stream()
+                .filter(opportunity -> opportunity.effectiveStatus(LocalDateTime.now()) == Opportunity.Status.ACTIVE)
+                .toList();
+        Map<Long, OpportunityMatchDTO> matches = matchService.matchAll(userId, activePool);
         List<Candidate> candidates = new ArrayList<>();
-        for (Opportunity opportunity : pool) {
-            if (opportunity.effectiveStatus(LocalDateTime.now()) != Opportunity.Status.ACTIVE) continue;
-            OpportunityMatchDTO match = matchService.match(userId, opportunity);
-            String eligibility = eligibilityService.check(userId, opportunity).status();
-            candidates.add(new Candidate(opportunity, match, eligibility));
+        for (Opportunity opportunity : activePool) {
+            OpportunityMatchDTO match = matches.get(opportunity.getId());
+            candidates.add(new Candidate(opportunity, match, match.eligibilityStatus()));
         }
 
         int eligibilityRank = 0;
@@ -83,14 +80,20 @@ public class OpportunityRecommendationService {
                         ? LocalDateTime.of(1970, 1, 1, 0, 0)
                         : c.opportunity.getPublishedAt(), Comparator.reverseOrder()));
 
+        List<Candidate> selected = candidates.stream().limit(take).toList();
+        List<Opportunity> selectedOpportunities = selected.stream()
+                .map(Candidate::opportunity).toList();
+        Map<Long, Integer> matchScores = selected.stream().collect(Collectors.toMap(
+                c -> c.opportunity.getId(), c -> c.match.overallMatch()));
+        Map<Long, String> eligibilityStatuses = selected.stream().collect(Collectors.toMap(
+                c -> c.opportunity.getId(), Candidate::eligibility));
+        List<OpportunityDTO> cards = searchService.cardsForRecommendations(
+                userId, selectedOpportunities, matchScores, eligibilityStatuses);
+
         List<RecommendationDTO> result = new ArrayList<>();
-        int rank = 1;
-        for (Candidate c : candidates) {
-            if (rank > take) break;
-            result.add(new RecommendationDTO(
-                    toCard(userId, c.opportunity, c.match, c.eligibility),
-                    reasons(c), rank));
-            rank++;
+        for (int i = 0; i < selected.size(); i++) {
+            Candidate c = selected.get(i);
+            result.add(new RecommendationDTO(cards.get(i), reasons(c), i + 1));
         }
         return result;
     }
@@ -112,25 +115,26 @@ public class OpportunityRecommendationService {
     public List<OpportunityDTO> similar(Long userId, Long opportunityId, int limit) {
         Opportunity base = opportunityRepository.findById(opportunityId).orElse(null);
         if (base == null) return List.of();
-        List<String> baseSkills = normalizeList(requirementRepository
-                .findByOpportunityId(base.getId()).map(OpportunityRequirement::getRequiredSkills)
-                .orElse(List.of()));
-        Set<String> baseTokens = tokens(base.getTitle() + " " + orEmpty(base.getRole()));
-        int baseLevelOrdinal = base.getExperienceLevel() == null ? -1
-                : base.getExperienceLevel().ordinal();
-
         List<Opportunity> pool = opportunityRepository.findAll(
                         (root, query, cb) -> cb.equal(root.get("status"), Opportunity.Status.ACTIVE),
                         PageRequest.of(0, maxScan)).getContent();
+        List<Long> requirementIds = new ArrayList<>(pool.stream().map(Opportunity::getId).toList());
+        requirementIds.add(base.getId());
+        Map<Long, OpportunityRequirement> requirementsByOpportunity = requirementRepository
+                .findByOpportunityIdIn(requirementIds).stream()
+                .collect(Collectors.toMap(OpportunityRequirement::getOpportunityId, r -> r));
+        List<String> baseSkills = normalizeList(requirementsByOpportunity.containsKey(base.getId())
+                ? requirementsByOpportunity.get(base.getId()).getRequiredSkills() : List.of());
+        Set<String> baseTokens = tokens(base.getTitle() + " " + orEmpty(base.getRole()));
 
         List<Opportunity> similar = new ArrayList<>();
         List<Integer> scores = new ArrayList<>();
         for (Opportunity candidate : pool) {
             if (candidate.getId().equals(base.getId())) continue;
             if (candidate.effectiveStatus(LocalDateTime.now()) != Opportunity.Status.ACTIVE) continue;
-            List<String> candSkills = normalizeList(requirementRepository
-                    .findByOpportunityId(candidate.getId()).map(OpportunityRequirement::getRequiredSkills)
-                    .orElse(List.of()));
+            OpportunityRequirement candidateRequirement = requirementsByOpportunity.get(candidate.getId());
+            List<String> candSkills = normalizeList(candidateRequirement == null
+                    ? List.of() : candidateRequirement.getRequiredSkills());
             Set<String> candTokens = tokens(candidate.getTitle() + " " + orEmpty(candidate.getRole()));
 
             long shared = baseSkills.stream().filter(candSkills::contains).count();
@@ -152,32 +156,19 @@ public class OpportunityRecommendationService {
             }
         }
 
-        List<OpportunityDTO> result = new ArrayList<>();
-        while (!similar.isEmpty()) {
+        List<Opportunity> ranked = new ArrayList<>();
+        Map<Long, Integer> similarityScores = new java.util.LinkedHashMap<>();
+        while (!similar.isEmpty() && ranked.size() < Math.max(0, limit)) {
             int best = 0;
             for (int i = 1; i < similar.size(); i++) {
                 if (scores.get(i) > scores.get(best)) best = i;
             }
-            Opportunity c = similar.remove(best);
+            Opportunity candidate = similar.remove(best);
             int score = scores.remove(best);
-            result.add(toCard(userId, c, score));
-            if (result.size() >= limit) break;
+            ranked.add(candidate);
+            similarityScores.put(candidate.getId(), score);
         }
-        return result;
-    }
-
-    private OpportunityDTO toCard(Long userId, Opportunity o, int similarity) {
-        OpportunityRequirement req = requirementRepository.findByOpportunityId(o.getId()).orElse(null);
-        String companyName = o.getCompanyId() == null ? null
-                : searchService.companyName(o.getCompanyId());
-        boolean saved = savedOpportunityRepository.existsByUserIdAndOpportunityId(userId, o.getId());
-        Long days = o.getApplicationDeadline() == null ? null
-                : java.time.temporal.ChronoUnit.DAYS.between(LocalDateTime.now().toLocalDate(),
-                        o.getApplicationDeadline().toLocalDate());
-        return OpportunityDTO.card(o, companyName, "ACTIVE",
-                req == null ? List.of() : req.getRequiredSkills(),
-                req == null ? List.of() : req.getPreferredSkills(),
-                days, saved, false, null, null, similarity);
+        return searchService.cardsForRecommendations(userId, ranked, similarityScores, Map.of());
     }
 
     private List<String> reasons(Candidate c) {
@@ -207,20 +198,6 @@ public class OpportunityRecommendationService {
             }
         }
         return reasons;
-    }
-
-    private OpportunityDTO toCard(Long userId, Opportunity o, OpportunityMatchDTO match, String eligibility) {
-        OpportunityRequirement req = requirementRepository.findByOpportunityId(o.getId()).orElse(null);
-        String companyName = o.getCompanyId() == null ? null
-                : searchService.companyName(o.getCompanyId());
-        boolean saved = savedOpportunityRepository.existsByUserIdAndOpportunityId(userId, o.getId());
-        Long days = o.getApplicationDeadline() == null ? null
-                : java.time.temporal.ChronoUnit.DAYS.between(LocalDateTime.now().toLocalDate(),
-                        o.getApplicationDeadline().toLocalDate());
-        return OpportunityDTO.card(o, companyName, "ACTIVE",
-                req == null ? List.of() : req.getRequiredSkills(),
-                req == null ? List.of() : req.getPreferredSkills(),
-                days, saved, false, null, eligibility, match.overallMatch());
     }
 
     private static String capitalize(String value) {

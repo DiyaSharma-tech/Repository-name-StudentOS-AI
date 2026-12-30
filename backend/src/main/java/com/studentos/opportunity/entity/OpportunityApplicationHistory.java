@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "opportunity_application_history",
         indexes = {
-                @Index(name = "idx_opp_application_history_application", columnList = "application_id")
+                @Index(name = "idx_app_history_application_changed_at", columnList = "application_id, changed_at")
         })
 public class OpportunityApplicationHistory {
 
