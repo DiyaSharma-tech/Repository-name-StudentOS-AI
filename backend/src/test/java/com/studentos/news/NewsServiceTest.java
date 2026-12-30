@@ -134,6 +134,39 @@ class NewsServiceTest {
         verify(savedNewsRepository).deleteByUserIdAndNewsArticleId(userId, articleId);
     }
 
+
+    @Test
+    void listSavedArticlesBulkLoadsArticlesAndPreservesSavedOrder() {
+        Long userId = 10L;
+        NewsArticle first = new NewsArticle();
+        first.setId(1L);
+        first.setTitle("First saved");
+        first.setStatus(NewsArticle.Status.ACTIVE);
+        first.setCategory(NewsCategory.TECHNOLOGY);
+        first.setPublishedAt(LocalDateTime.now());
+
+        NewsArticle second = new NewsArticle();
+        second.setId(2L);
+        second.setTitle("Second saved");
+        second.setStatus(NewsArticle.Status.ACTIVE);
+        second.setCategory(NewsCategory.AI_ML);
+        second.setPublishedAt(LocalDateTime.now());
+
+        SavedNews firstSaved = new SavedNews(userId, 1L);
+        SavedNews secondSaved = new SavedNews(userId, 2L);
+        when(savedNewsRepository.findByUserIdOrderBySavedAtDesc(eq(userId), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(firstSaved, secondSaved)));
+        when(articleRepository.findAllById(any())).thenReturn(List.of(second, first));
+        when(readHistoryRepository.findByUserId(userId)).thenReturn(List.of());
+
+        var page = newsService.listSavedArticles(userId, 0, 20);
+
+        assertEquals(2, page.getContent().size());
+        assertEquals("First saved", page.getContent().get(0).title());
+        assertEquals("Second saved", page.getContent().get(1).title());
+        verify(articleRepository).findAllById(any());
+    }
+
     @Test
     void adminArticleCreationAndAuditLogging() {
         UserPrincipal admin = new UserPrincipal(1L, "admin@test.com", "ROLE_ADMIN", "ADMIN");
