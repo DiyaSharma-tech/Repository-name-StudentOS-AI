@@ -24,7 +24,25 @@ async function loadNotifications() {
   }
 }
 
+function getSafeNotificationUrl(value) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const url = value.trim();
+  // Only allow same-origin root-relative paths; block protocol-relative URLs,
+  // schemes (javascript:, data:, etc.), backslashes and control characters.
+  if (!url.startsWith("/") || url.startsWith("//") || url.includes("\\") || /[\u0000-\u001F\u007F]/.test(url)) {
+    return null;
+  }
+  try {
+    const parsed = new URL(url, window.location.origin);
+    if (parsed.origin !== window.location.origin) return null;
+    return parsed.pathname + parsed.search + parsed.hash;
+  } catch (_) {
+    return null;
+  }
+}
+
 function renderNotificationCard(n) {
+  const safeActionUrl = getSafeNotificationUrl(n.actionUrl);
   const priority = n.priority || "NORMAL";
   const badgeClass = `badge-${priority.toLowerCase()}`;
   const unreadClass = n.isRead ? "" : "unread";
@@ -44,7 +62,7 @@ function renderNotificationCard(n) {
         </div>
       </div>
       <div class="notif-actions">
-        ${n.actionUrl ? `<a href="${n.actionUrl}" class="btn-notif-action" onclick="markAsRead(${n.id})">View</a>` : ''}
+        ${safeActionUrl ? `<a href="${escapeHtml(safeActionUrl)}" class="btn-notif-action" onclick="markAsRead(${n.id})">View</a>` : ''}
         ${!n.isRead ? `<button class="btn-icon-sm" onclick="markAsRead(${n.id})">Mark read</button>` : ''}
         <button class="btn-icon-sm" onclick="deleteNotif(${n.id})">✕</button>
       </div>

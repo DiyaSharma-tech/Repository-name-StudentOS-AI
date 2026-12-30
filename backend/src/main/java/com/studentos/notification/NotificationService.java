@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.List;
 
 @Service
@@ -84,7 +86,7 @@ public class NotificationService {
         n.setPriority(priority != null ? priority : NotificationPriority.NORMAL);
         n.setEntityType(entityType);
         n.setEntityId(entityId);
-        n.setActionUrl(actionUrl);
+        n.setActionUrl(sanitizeActionUrl(actionUrl));
         n.setExpiresAt(expiresAt);
 
         return notificationRepository.save(n);
@@ -185,6 +187,29 @@ public class NotificationService {
         }
 
         return sentCount;
+    }
+
+    /**
+     * Notifications may only navigate to same-origin absolute paths.
+     * External schemes and protocol-relative URLs are deliberately rejected.
+     */
+    private String sanitizeActionUrl(String actionUrl) {
+        if (actionUrl == null || actionUrl.isBlank()
+                || actionUrl.indexOf('\\') >= 0
+                || actionUrl.chars().anyMatch(Character::isISOControl)) {
+            return null;
+        }
+        try {
+            URI uri = new URI(actionUrl.trim());
+            String path = uri.getRawPath();
+            if (uri.isAbsolute() || uri.getRawAuthority() != null
+                    || path == null || !path.startsWith("/") || path.startsWith("//")) {
+                return null;
+            }
+            return uri.toASCIIString();
+        } catch (URISyntaxException ex) {
+            return null;
+        }
     }
 
     private NotificationDtos.NotificationView toDto(Notification n) {
