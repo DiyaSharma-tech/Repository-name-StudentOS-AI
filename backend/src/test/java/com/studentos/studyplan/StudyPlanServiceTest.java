@@ -93,6 +93,8 @@ class StudyPlanServiceTest {
                         && tx.getSource().equals("STUDY_TASK_COMPLETED")
                         && tx.getReferenceId().equals(taskId))
                 .count());
+        assertEquals(StudyPlan.Status.ACTIVE,
+                planRepository.findById(plan.id()).orElseThrow().getStatus());
     }
 
     @Test
