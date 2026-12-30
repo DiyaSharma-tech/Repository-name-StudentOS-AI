@@ -162,4 +162,37 @@ class NewsServiceTest {
         assertEquals("Go 1.25 Released", dto.title());
         verify(auditLogService).record(eq(admin), eq("NEWS_ARTICLE_CREATED"), eq("NEWS_ARTICLE"), eq(500L), anyString());
     }
+
+    @Test
+    void cannotSaveRemovedArticle() {
+        NewsArticle article = new NewsArticle();
+        article.setId(100L);
+        article.setStatus(NewsArticle.Status.REMOVED);
+        when(articleRepository.findById(100L)).thenReturn(Optional.of(article));
+
+        assertThrows(ResourceNotFoundException.class, () -> newsService.saveArticle(10L, 100L));
+        org.mockito.Mockito.verifyNoInteractions(savedNewsRepository);
+    }
+
+    @Test
+    void cannotSaveArchivedArticle() {
+        NewsArticle article = new NewsArticle();
+        article.setId(101L);
+        article.setStatus(NewsArticle.Status.ARCHIVED);
+        when(articleRepository.findById(101L)).thenReturn(Optional.of(article));
+
+        assertThrows(ResourceNotFoundException.class, () -> newsService.saveArticle(10L, 101L));
+        org.mockito.Mockito.verifyNoInteractions(savedNewsRepository);
+    }
+
+    @Test
+    void cannotMarkRemovedArticleAsRead() {
+        NewsArticle article = new NewsArticle();
+        article.setId(102L);
+        article.setStatus(NewsArticle.Status.REMOVED);
+        when(articleRepository.findById(102L)).thenReturn(Optional.of(article));
+
+        assertThrows(ResourceNotFoundException.class, () -> newsService.markAsRead(10L, 102L));
+        org.mockito.Mockito.verifyNoInteractions(readHistoryRepository);
+    }
 }
