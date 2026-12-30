@@ -318,8 +318,15 @@ public class NewsService {
         }
 
         Map<String, Long> bySource = new LinkedHashMap<>();
-        for (NewsSource s : sourceRepository.findAll()) {
-            bySource.put(s.getName(), 0L);
+        for (NewsSource source : sourceRepository.findAll()) {
+            bySource.put(source.getName(), 0L);
+        }
+        for (Object[] row : articleRepository.countArticlesGroupedBySource()) {
+            String sourceName = (String) row[0];
+            Number count = (Number) row[1];
+            if (sourceName != null) {
+                bySource.put(sourceName, count.longValue());
+            }
         }
 
         return new NewsAnalyticsDTO(
