@@ -173,6 +173,23 @@ class OpportunityApplicationServiceTest {
     }
 
     @Test
+    void studentCannotPromoteOwnApplicationToRecruitmentOutcome() {
+        Long userId = 100L;
+        Long appId = 77L;
+        OpportunityApplication app = new OpportunityApplication();
+        app.setId(appId);
+        app.setUserId(userId);
+        app.setOpportunityId(1L);
+        app.setStatus(OpportunityApplication.Status.APPLIED);
+
+        when(applicationRepository.findByUserIdAndId(userId, appId)).thenReturn(Optional.of(app));
+
+        ApiException ex = assertThrows(ApiException.class, () ->
+                service.addEvent(userId, appId, new OpportunityApplicationService.EventRequest("OFFERED", "Got offer")));
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+    }
+
+    @Test
     void withdrawApplication() {
         Long userId = 100L;
         Long appId = 77L;
