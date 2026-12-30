@@ -226,32 +226,9 @@ public class OpportunityApplicationService {
             }
             return toDto(userId, application);
         }
-        // This endpoint is student-scoped. Recruitment outcomes must be recorded by an admin.
+        // Recruitment outcomes must be recorded through the admin status workflow.
         throw new ApiException(HttpStatus.FORBIDDEN,
                 "Only placement administrators can change an application status.");
-        /*
-        if (!isValidTransition(oldStatus, newStatus)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "Invalid status transition from " + oldStatus + " to " + newStatus);
-        }
-        application.setStatus(newStatus);
-        if (newStatus == OpportunityApplication.Status.SHORTLISTED
-                || newStatus == OpportunityApplication.Status.INTERVIEW
-                || newStatus == OpportunityApplication.Status.OFFERED
-                || newStatus == OpportunityApplication.Status.SELECTED) {
-            application.setReviewedAt(LocalDateTime.now());
-        }
-        if (newStatus == OpportunityApplication.Status.WITHDRAWN) {
-            application.setWithdrawnAt(LocalDateTime.now());
-        }
-        if (request != null && request.notes() != null && !request.notes().isBlank()) {
-            appendNote(application, request.notes());
-        }
-        applicationRepository.save(application);
-        history(application, oldStatus.name(), newStatus.name(), request == null ? null : request.notes());
-        notifyStudentTransition(application, newStatus);
-        return toDto(userId, application);
-        */
     }
 
     @Transactional
