@@ -35,4 +35,38 @@ class OpportunitySearchServiceTest {
     void ignoresInvalidDeadlineFilter() {
         assertNull(OpportunitySearchService.parseDeadline("soon"));
     }
+    @Test
+    void personalizedSearchReusesEligibilityFromMatchResult() {
+        OpportunityRepository opportunityRepository = mock(OpportunityRepository.class);
+        OpportunityRequirementRepository requirementRepository = mock(OpportunityRequirementRepository.class);
+        SavedOpportunityRepository savedRepository = mock(SavedOpportunityRepository.class);
+        OpportunityApplicationRepository applicationRepository = mock(OpportunityApplicationRepository.class);
+        OpportunityMatchService matchService = mock(OpportunityMatchService.class);
+        OpportunityEligibilityService eligibilityService = mock(OpportunityEligibilityService.class);
+        CompanyRepository companyRepository = mock(CompanyRepository.class);
+
+        Opportunity opportunity = new Opportunity();
+        opportunity.setId(42L);
+        opportunity.setStatus(Opportunity.Status.ACTIVE);
+        when(opportunityRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(opportunity)));
+        when(matchService.match(7L, opportunity)).thenReturn(new OpportunityMatchDTO(
+                90, "ELIGIBLE", 100, 90, 80, 70, 100,
+                List.of("java"), List.of(), List.of(), List.of(), List.of(),
+                1, "EXCELLENT_MATCH", "deterministic", List.of()));
+
+        OpportunitySearchService service = new OpportunitySearchService(
+                opportunityRepository, requirementRepository, savedRepository,
+                applicationRepository, matchService, eligibilityService, companyRepository, 400);
+        OpportunityFilterDTO filter = new OpportunityFilterDTO(
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, false, null, "RELEVANCE", 0, 10);
+
+        var result = service.search(7L, filter);
+
+        assertEquals(0, result.getTotalElements());
+        verify(matchService).match(7L, opportunity);
+        verify(eligibilityService, never()).check(anyLong(), any(Opportunity.class));
+    }
+
 }
