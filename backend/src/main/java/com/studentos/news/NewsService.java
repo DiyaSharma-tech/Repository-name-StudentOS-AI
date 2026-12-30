@@ -90,7 +90,7 @@ public class NewsService {
         NewsArticle article = articleRepository.findById(articleId)
                 .orElseThrow(() -> new ResourceNotFoundException("News article not found"));
 
-        if (article.getStatus() == NewsArticle.Status.REMOVED) {
+        if (article.getStatus() != NewsArticle.Status.ACTIVE) {
             throw new ResourceNotFoundException("News article is no longer available");
         }
 
