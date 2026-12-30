@@ -286,8 +286,10 @@ public class StudyPlannerService {
 
     private void addClassroomCandidate(Long userId, List<Candidate> list) {
         Set<Long> completed = new HashSet<>(topicProgressRepository.findCompletedActiveTopicIdsByUserId(userId));
+        Map<Long, List<Topic>> topicsBySubject = topicRepository.findAllByActiveTrueOrderBySubjectIdAscDisplayOrderAsc()
+                .stream().collect(java.util.stream.Collectors.groupingBy(Topic::getSubjectId));
         for (Subject subject : subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc()) {
-            for (Topic topic : topicRepository.findBySubjectIdAndActiveTrueOrderByDisplayOrderAsc(subject.getId())) {
+            for (Topic topic : topicsBySubject.getOrDefault(subject.getId(), List.of())) {
                 if (!completed.contains(topic.getId())) {
                     list.add(candidate(topic.getTitle(), StudyTask.Type.LEARNING,
                             "Complete the next " + subject.getName() + " classroom topic.",
