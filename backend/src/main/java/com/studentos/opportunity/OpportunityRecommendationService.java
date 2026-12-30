@@ -19,6 +19,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -84,14 +85,20 @@ public class OpportunityRecommendationService {
                         ? LocalDateTime.of(1970, 1, 1, 0, 0)
                         : c.opportunity.getPublishedAt(), Comparator.reverseOrder()));
 
+        List<Candidate> selected = candidates.stream().limit(take).toList();
+        List<Opportunity> selectedOpportunities = selected.stream()
+                .map(Candidate::opportunity).toList();
+        Map<Long, Integer> matchScores = selected.stream().collect(Collectors.toMap(
+                c -> c.opportunity.getId(), c -> c.match.overallMatch()));
+        Map<Long, String> eligibilityStatuses = selected.stream().collect(Collectors.toMap(
+                c -> c.opportunity.getId(), Candidate::eligibility));
+        List<OpportunityDTO> cards = searchService.cardsForRecommendations(
+                userId, selectedOpportunities, matchScores, eligibilityStatuses);
+
         List<RecommendationDTO> result = new ArrayList<>();
-        int rank = 1;
-        for (Candidate c : candidates) {
-            if (rank > take) break;
-            result.add(new RecommendationDTO(
-                    toCard(userId, c.opportunity, c.match, c.eligibility),
-                    reasons(c), rank));
-            rank++;
+        for (int i = 0; i < selected.size(); i++) {
+            Candidate c = selected.get(i);
+            result.add(new RecommendationDTO(cards.get(i), reasons(c), i + 1));
         }
         return result;
     }
