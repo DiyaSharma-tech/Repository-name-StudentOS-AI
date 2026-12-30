@@ -2,6 +2,7 @@ package com.studentos.auth;
 
 import com.studentos.auth.dto.*;
 import com.studentos.common.ApiResponse;
+import com.studentos.common.ApiException;
 import com.studentos.security.UserPrincipal;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,6 +18,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Arrays;
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -26,16 +30,20 @@ public class AuthController {
     private final boolean secureCookie;
     private final String sameSite;
     private final int refreshCookieMaxAge;
+    private final List<String> allowedOrigins;
 
     public AuthController(AuthService authService, OtpService otpService,
                           @Value("${auth.cookie.secure:false}") boolean secureCookie,
                           @Value("${auth.cookie.same-site:Lax}") String sameSite,
-                          @Value("${jwt.refresh-expiration-days:7}") int refreshExpirationDays) {
+                          @Value("${jwt.refresh-expiration-days:7}") int refreshExpirationDays,
+                          @Value("${app.cors.allowed-origins}") String allowedOrigins) {
         this.authService = authService;
         this.otpService = otpService;
         this.secureCookie = secureCookie;
         this.sameSite = sameSite;
         this.refreshCookieMaxAge = Math.multiplyExact(refreshExpirationDays, 24 * 3600);
+        this.allowedOrigins = Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim).filter(value -> !value.isBlank()).toList();
     }
 
     @PostMapping("/register")
@@ -101,6 +109,7 @@ public class AuthController {
     @PostMapping("/refresh")
     public ResponseEntity<ApiResponse<AuthResponse>> refresh(HttpServletRequest request,
                                                              HttpServletResponse response) {
+        requireTrustedOrigin(request);
         String refreshValue = findCookie(request, authService.getRefreshCookieName());
         AuthService.LoginResult result = authService.refresh(refreshValue);
         setRefreshCookie(response, result.refreshTokenValue());
@@ -109,6 +118,7 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<ApiResponse<Void>> logout(HttpServletRequest request, HttpServletResponse response) {
+        requireTrustedOrigin(request);
         String refreshValue = findCookie(request, authService.getRefreshCookieName());
         authService.logout(refreshValue);
         clearCookie(response, authService.getRefreshCookieName());
@@ -161,6 +171,14 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<UserResponse>> me(@AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.ok(ApiResponse.success(authService.getCurrentUser(principal.id())));
+    }
+
+    private void requireTrustedOrigin(HttpServletRequest request) {
+        String origin = request.getHeader("Origin");
+        // Non-browser clients may omit Origin; browsers include it on these POST requests.
+        if (origin != null && !allowedOrigins.contains(origin.trim())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Untrusted request origin.");
+        }
     }
 
     private String findCookie(HttpServletRequest request, String name) {
