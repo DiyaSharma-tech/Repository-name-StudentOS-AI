@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -60,7 +61,7 @@ class OpportunityEligibilityServiceTest {
         profile.setYearsOfExperience(new BigDecimal("1.5")); // >= 1.0
 
         when(requirementRepository.findByOpportunityId(1L)).thenReturn(Optional.of(req));
-        when(eligibilityService.checkDrive(eq(userId), any())).thenReturn(
+        when(eligibilityService.checkDrive(eq(userId), any(), any(StudentProfile.class), anySet())).thenReturn(
                 new EligibilityDTO(true, "ELIGIBLE", List.of(
                         new EligibilityDTO.RequirementCheck("CGPA", "7.5", "8.2", true, true)
                 ))
