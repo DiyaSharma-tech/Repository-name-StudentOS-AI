@@ -86,7 +86,8 @@ public class OpportunitySearchService {
         if (!personalized) {
             Pageable pageable = PageRequest.of(filter.page(), filter.size(), sortFor(filter.sort()));
             Page<Opportunity> page = opportunityRepository.findAll(spec, pageable);
-            return page.map(o -> toCard(userId, o, null, null));
+            return new PageImpl<>(toCards(userId, page.getContent(), Map.of(), Map.of()),
+                    pageable, page.getTotalElements());
         }
 
         Pageable scan = PageRequest.of(0, maxScan, Sort.by(Sort.Order.asc("applicationDeadline")));
@@ -125,9 +126,14 @@ public class OpportunitySearchService {
 
         int from = Math.min(filter.page() * filter.size(), scored.size());
         int to = Math.min(from + filter.size(), scored.size());
-        List<OpportunityDTO> content = scored.subList(from, to).stream()
-                .map(s -> toCard(userId, s.opportunity, s.match, s.eligibilityStatus))
-                .toList();
+        List<Scored> selected = scored.subList(from, to);
+        List<Opportunity> selectedOpportunities = selected.stream().map(Scored::opportunity).toList();
+        Map<Long, Integer> matchScores = selected.stream().collect(Collectors.toMap(
+                s -> s.opportunity.getId(), Scored::match));
+        Map<Long, String> eligibilityStatuses = selected.stream().collect(Collectors.toMap(
+                s -> s.opportunity.getId(), Scored::eligibilityStatus));
+        List<OpportunityDTO> content = toCards(userId, selectedOpportunities,
+                matchScores, eligibilityStatuses);
         return new PageImpl<>(content, PageRequest.of(filter.page(), filter.size()), scored.size());
     }
 
@@ -223,6 +229,40 @@ public class OpportunitySearchService {
                 })
                 .map(OpportunityRequirement::getOpportunityId)
                 .toList();
+    }
+
+    /**
+     * Build a page of cards with bounded bulk reads instead of querying
+     * requirements, company, saved state and applications once per card.
+     */
+    private List<OpportunityDTO> toCards(Long userId, List<Opportunity> opportunities,
+                                         Map<Long, Integer> matches,
+                                         Map<Long, String> eligibilityStatuses) {
+        if (opportunities.isEmpty()) return List.of();
+        List<Long> ids = opportunities.stream().map(Opportunity::getId).toList();
+        Map<Long, OpportunityRequirement> requirements = requirementRepository.findByOpportunityIdIn(ids)
+                .stream().collect(Collectors.toMap(OpportunityRequirement::getOpportunityId, Function.identity()));
+        Set<Long> saved = savedOpportunityRepository.findByUserIdOrderBySavedAtDesc(userId).stream()
+                .map(s -> s.getOpportunityId()).collect(Collectors.toSet());
+        Map<Long, OpportunityApplication> applications = applicationRepository
+                .findByUserIdAndOpportunityIdIn(userId, ids).stream()
+                .collect(Collectors.toMap(OpportunityApplication::getOpportunityId, Function.identity()));
+        List<Long> companyIds = opportunities.stream().map(Opportunity::getCompanyId)
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        Map<Long, String> companyNames = companyRepository.findAllById(companyIds).stream()
+                .collect(Collectors.toMap(c -> c.getId(), c -> c.getName()));
+
+        return opportunities.stream().map(o -> {
+            OpportunityRequirement req = requirements.get(o.getId());
+            OpportunityApplication app = applications.get(o.getId());
+            return OpportunityDTO.card(o, companyNames.get(o.getCompanyId()),
+                    o.effectiveStatus(LocalDateTime.now()).name(),
+                    req == null ? List.of() : req.getRequiredSkills(),
+                    req == null ? List.of() : req.getPreferredSkills(),
+                    deadlineDays(o.getApplicationDeadline()), saved.contains(o.getId()),
+                    app != null, app == null ? null : app.getStatus().name(),
+                    eligibilityStatuses.get(o.getId()), matches.get(o.getId()));
+        }).toList();
     }
 
     private OpportunityDTO toCard(Long userId, Opportunity o, Integer match, String eligibilityStatus) {
