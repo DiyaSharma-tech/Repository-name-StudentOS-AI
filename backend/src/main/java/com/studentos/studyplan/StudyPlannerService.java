@@ -105,6 +105,7 @@ public class StudyPlannerService {
 
     @Transactional
     public StudyPlanDtos.PreferenceView updatePreferences(Long userId, StudyPlanDtos.PreferenceRequest request) {
+        lockUserForPlannerMutation(userId);
         StudyPreference pref = preferenceRepository.findByUserId(userId).orElseGet(() -> {
             StudyPreference p = new StudyPreference();
             p.setUserId(userId);
@@ -222,7 +223,7 @@ public class StudyPlannerService {
     }
 
     private StudyPlanDtos.PlanView generateForDate(Long userId, LocalDate date, boolean regenerate, boolean notify) {
-        userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        lockUserForPlannerMutation(userId);
         StudyPreference pref = preferenceRepository.findByUserId(userId).orElseGet(this::defaultPreference);
         int available = validateDailyMinutes(pref.getDailyMinutes());
         StudyPlan plan = planRepository.findByUserIdAndPlanDate(userId, date).orElse(null);
@@ -545,6 +546,11 @@ public class StudyPlannerService {
             plan.setPlannedMinutes(planned);
             planRepository.save(plan);
         });
+    }
+
+    private void lockUserForPlannerMutation(Long userId) {
+        userRepository.findByIdForStudyPlanUpdate(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
     }
 
     private StudyTask ownedTask(Long userId, Long taskId) {
