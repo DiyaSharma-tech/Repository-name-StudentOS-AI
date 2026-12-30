@@ -140,19 +140,15 @@ class OpportunityApplicationServiceTest {
         opp.setStatus(Opportunity.Status.ACTIVE);
         opp.setApplicationDeadline(LocalDateTime.now().plusDays(10));
 
-        Resume resume = new Resume();
-        resume.setId(resumeId);
-        resume.setUserId(200L); // Different user
-
         when(opportunityRepository.findById(oppId)).thenReturn(Optional.of(opp));
         when(eligibilityService.check(eq(userId), eq(opp)))
                 .thenReturn(new OpportunityEligibilityDTO(true, "ELIGIBLE", List.of()));
         when(applicationRepository.existsByUserIdAndOpportunityId(userId, oppId)).thenReturn(false);
         when(resumeRepository.findByIdAndUserIdAndIsActiveTrue(resumeId, userId)).thenReturn(Optional.empty());
 
-        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class, () ->
+        assertThrows(ResourceNotFoundException.class, () ->
                 service.apply(userId, oppId, new OpportunityApplicationService.ApplyRequest(resumeId, "cover note")));
-        
+
     }
 
     @Test
