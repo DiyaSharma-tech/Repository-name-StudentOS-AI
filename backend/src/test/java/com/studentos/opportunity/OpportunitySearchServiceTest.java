@@ -1,11 +1,25 @@
 package com.studentos.opportunity;
 
+import com.studentos.opportunity.dto.OpportunityFilterDTO;
+import com.studentos.opportunity.dto.OpportunityMatchDTO;
+import com.studentos.opportunity.entity.Opportunity;
+import com.studentos.opportunity.repository.OpportunityApplicationRepository;
+import com.studentos.opportunity.repository.OpportunityRepository;
+import com.studentos.opportunity.repository.OpportunityRequirementRepository;
+import com.studentos.opportunity.repository.SavedOpportunityRepository;
+import com.studentos.placement.repository.CompanyRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 class OpportunitySearchServiceTest {
 
