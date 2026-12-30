@@ -91,7 +91,9 @@ public class NewsSearchService {
                 predicates.add(cb.or(titleP, descP, sourceP, authorP));
             }
 
-            if (userId != null && Boolean.TRUE.equals(savedOnly)) {
+            if (Boolean.TRUE.equals(savedOnly) && userId == null) {
+                predicates.add(cb.disjunction());
+            } else if (userId != null && Boolean.TRUE.equals(savedOnly)) {
                 Subquery<Long> savedIds = q.subquery(Long.class);
                 Root<SavedNews> saved = savedIds.from(SavedNews.class);
                 savedIds.select(saved.get("newsArticleId"))
@@ -99,7 +101,9 @@ public class NewsSearchService {
                 predicates.add(root.get("id").in(savedIds));
             }
 
-            if (userId != null && readOnly != null) {
+            if (Boolean.TRUE.equals(readOnly) && userId == null) {
+                predicates.add(cb.disjunction());
+            } else if (userId != null && readOnly != null) {
                 Subquery<Long> readIds = q.subquery(Long.class);
                 Root<NewsReadHistory> read = readIds.from(NewsReadHistory.class);
                 readIds.select(read.get("newsArticleId"))
