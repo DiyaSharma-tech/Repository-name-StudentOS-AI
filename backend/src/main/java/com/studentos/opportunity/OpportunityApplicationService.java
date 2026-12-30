@@ -521,12 +521,18 @@ public class OpportunityApplicationService {
                 .findByApplicationIdInOrderByChangedAtAsc(applicationIds).stream()
                 .collect(java.util.stream.Collectors.groupingBy(
                         OpportunityApplicationHistory::getApplicationId));
+        List<Opportunity> availableOpportunities = applications.stream()
+                .map(application -> opportunities.get(application.getOpportunityId()))
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        Map<Long, com.studentos.opportunity.dto.OpportunityMatchDTO> matches =
+                matchService.matchAll(userId, availableOpportunities);
 
         return applications.stream().map(application -> {
             Opportunity opportunity = opportunities.get(application.getOpportunityId());
             String companyName = opportunity == null ? null : companyNames.get(opportunity.getCompanyId());
-            Integer matchScore = opportunity == null ? null
-                    : matchService.match(userId, opportunity).overallMatch();
+            com.studentos.opportunity.dto.OpportunityMatchDTO match = opportunity == null
+                    ? null : matches.get(opportunity.getId());
+            Integer matchScore = match == null ? null : match.overallMatch();
             List<OpportunityApplicationDTO.HistoryEntry> history = histories
                     .getOrDefault(application.getId(), List.of()).stream()
                     .map(h -> new OpportunityApplicationDTO.HistoryEntry(
