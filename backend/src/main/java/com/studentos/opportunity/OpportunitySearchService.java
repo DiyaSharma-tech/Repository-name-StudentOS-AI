@@ -242,6 +242,12 @@ public class OpportunitySearchService {
      * Build a page of cards with bounded bulk reads instead of querying
      * requirements, company, saved state and applications once per card.
      */
+    List<OpportunityDTO> cardsForRecommendations(Long userId, List<Opportunity> opportunities,
+                                                   Map<Long, Integer> matches,
+                                                   Map<Long, String> eligibilityStatuses) {
+        return toCards(userId, opportunities, matches, eligibilityStatuses);
+    }
+
     private List<OpportunityDTO> toCards(Long userId, List<Opportunity> opportunities,
                                          Map<Long, Integer> matches,
                                          Map<Long, String> eligibilityStatuses) {
