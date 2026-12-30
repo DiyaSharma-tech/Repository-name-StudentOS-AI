@@ -506,15 +506,11 @@ public class StudyPlannerService {
     }
 
     private void updateWeeklyGoalProgress(Long userId, StudyTask task) {
-        List<WeeklyGoal> goals = goalRepository.findByUserIdAndStartDateOrderByIdAsc(userId, weekStart(task.getTargetDate()));
-        for (WeeklyGoal goal : goals) {
-            if (goal.getType() == WeeklyGoal.Type.CAREER
-                    || goal.getType().name().equals(task.getType().name())) {
-                goal.setCurrent(Math.min(goal.getTarget(), goal.getCurrent() + 1));
-                goal.setStatus(goal.getCurrent() >= goal.getTarget() ? WeeklyGoal.Status.COMPLETED : WeeklyGoal.Status.IN_PROGRESS);
-                goalRepository.save(goal);
-            }
-        }
+        WeeklyGoal.Type taskGoalType = Arrays.stream(WeeklyGoal.Type.values())
+                .filter(type -> type.name().equals(task.getType().name()))
+                .findFirst().orElse(null);
+        goalRepository.incrementMatchingGoalProgress(userId, weekStart(task.getTargetDate()),
+                WeeklyGoal.Type.CAREER, taskGoalType);
     }
 
     private void updatePlanStatus(Long planId) {
