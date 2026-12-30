@@ -148,11 +148,11 @@ class OpportunityApplicationServiceTest {
         when(eligibilityService.check(eq(userId), eq(opp)))
                 .thenReturn(new OpportunityEligibilityDTO(true, "ELIGIBLE", List.of()));
         when(applicationRepository.existsByUserIdAndOpportunityId(userId, oppId)).thenReturn(false);
-        when(resumeRepository.findById(resumeId)).thenReturn(Optional.of(resume));
+        when(resumeRepository.findByIdAndUserIdAndIsActiveTrue(resumeId, userId)).thenReturn(Optional.empty());
 
-        ApiException ex = assertThrows(ApiException.class, () ->
+        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class, () ->
                 service.apply(userId, oppId, new OpportunityApplicationService.ApplyRequest(resumeId, "cover note")));
-        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+        
     }
 
     @Test
