@@ -90,14 +90,16 @@ public class ProgressService {
     @Transactional(readOnly = true)
     public ClassroomProgressDTO getOverallProgress(Long userId) {
         List<Subject> subjects = subjectRepository.findAllByActiveTrueOrderByDisplayOrderAsc();
-        long total = subjects.stream()
-                .mapToLong(s -> topicRepository.countBySubjectIdAndActiveTrue(s.getId()))
-                .sum();
-        long completed = topicProgressRepository.countCompletedByUserInActiveTopics(userId);
+        Map<Long, SubjectTopicProgressProjection> progressBySubject = subjectRepository
+                .findActiveSubjectProgress(userId).stream()
+                .collect(Collectors.toMap(SubjectTopicProgressProjection::getSubjectId, p -> p));
+        long total = progressBySubject.values().stream().mapToLong(SubjectTopicProgressProjection::getTotalTopics).sum();
+        long completed = progressBySubject.values().stream().mapToLong(SubjectTopicProgressProjection::getCompletedTopics).sum();
         List<ClassroomSubjectProgressDTO> perSubject = subjects.stream()
                 .map(subject -> {
-                    long sTotal = topicRepository.countBySubjectIdAndActiveTrue(subject.getId());
-                    long sCompleted = topicProgressRepository.countCompletedByUserInSubject(userId, subject.getId());
+                    SubjectTopicProgressProjection progress = progressBySubject.get(subject.getId());
+                    long sTotal = progress == null ? 0 : progress.getTotalTopics();
+                    long sCompleted = progress == null ? 0 : progress.getCompletedTopics();
                     return new ClassroomSubjectProgressDTO(
                             subject.getId(), subject.getName(), sCompleted, sTotal,
                             percentage(sCompleted, sTotal));
