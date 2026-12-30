@@ -98,9 +98,10 @@ public class OpportunitySearchService {
                 .collect(Collectors.toMap(OpportunityRequirement::getOpportunityId, Function.identity()));
         Set<Long> scanSavedIds = savedOpportunityRepository.findByUserIdOrderBySavedAtDesc(userId).stream()
                 .map(s -> s.getOpportunityId()).collect(Collectors.toSet());
+        Map<Long, OpportunityMatchDTO> matchResults = matchService.matchAll(userId, pool);
         List<Scored> scored = pool.stream()
                 .map(o -> {
-                    OpportunityMatchDTO match = matchService.match(userId, o);
+                    OpportunityMatchDTO match = matchResults.get(o.getId());
                     return new Scored(o, match.overallMatch(), match.eligibilityStatus());
                 })
                 .collect(Collectors.toList());
