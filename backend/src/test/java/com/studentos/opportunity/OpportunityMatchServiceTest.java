@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.times;
@@ -78,7 +79,7 @@ class OpportunityMatchServiceTest {
         when(requirementRepository.findByOpportunityId(1L)).thenReturn(Optional.of(req));
         when(profileRepository.findByUserId(userId)).thenReturn(Optional.of(profile));
         when(resumeRepository.findFirstByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId)).thenReturn(Optional.empty());
-        when(eligibilityService.check(eq(userId), any())).thenReturn(
+        when(eligibilityService.check(eq(userId), any(), any(StudentProfile.class), anySet())).thenReturn(
                 new OpportunityEligibilityDTO(true, "ELIGIBLE", List.of())
         );
 
