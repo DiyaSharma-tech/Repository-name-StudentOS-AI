@@ -294,11 +294,6 @@ public class OpportunityController {
         return ApiResponse.success(analysisService.analyze(principal.id(), opportunityId));
     }
 
-    private void requireOpportunity(Long opportunityId) {
-        opportunityRepository.findById(opportunityId)
-                .orElseThrow(() -> new ResourceNotFoundException("Opportunity not found"));
-    }
-
     public record ConfirmRequest(boolean applied) {
     }
 }
