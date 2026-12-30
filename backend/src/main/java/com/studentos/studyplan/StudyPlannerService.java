@@ -134,11 +134,14 @@ public class StudyPlannerService {
 
     @Transactional
     public StudyPlanDtos.WeekView week(Long userId) {
+        userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        StudyPreference preference = preferenceRepository.findByUserId(userId).orElseGet(this::defaultPreference);
         LocalDate start = weekStart(LocalDate.now());
+        LocalDate today = LocalDate.now();
         List<StudyPlanDtos.DayPlanView> days = new ArrayList<>();
         for (int i = 0; i < 7; i++) {
             LocalDate date = start.plusDays(i);
-            StudyPlanDtos.PlanView plan = generateForDate(userId, date, false, date.equals(LocalDate.now()));
+            StudyPlanDtos.PlanView plan = generateForDate(userId, date, false, date.equals(today), preference);
             days.add(new StudyPlanDtos.DayPlanView(date, dayName(date), plan));
         }
         List<StudyPlanDtos.GoalView> goals = ensureWeeklyGoals(userId, start).stream()
@@ -224,6 +227,11 @@ public class StudyPlannerService {
     private StudyPlanDtos.PlanView generateForDate(Long userId, LocalDate date, boolean regenerate, boolean notify) {
         userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
         StudyPreference pref = preferenceRepository.findByUserId(userId).orElseGet(this::defaultPreference);
+        return generateForDate(userId, date, regenerate, notify, pref);
+    }
+
+    private StudyPlanDtos.PlanView generateForDate(Long userId, LocalDate date, boolean regenerate,
+                                                    boolean notify, StudyPreference pref) {
         int available = validateDailyMinutes(pref.getDailyMinutes());
         StudyPlan plan = planRepository.findByUserIdAndPlanDate(userId, date).orElse(null);
         if (plan != null && !regenerate) {
