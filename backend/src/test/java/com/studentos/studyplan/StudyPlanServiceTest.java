@@ -116,6 +116,21 @@ class StudyPlanServiceTest {
     }
 
     @Test
+    void weeklyGoalsIgnoreSoftDeletedResumes() {
+        Long userId = seedStudent("weekly-deleted-resume@studentos.com");
+        Resume deleted = new Resume();
+        deleted.setUserId(userId);
+        deleted.setTitle("Deleted low-score resume");
+        deleted.setAtsScore(20);
+        deleted.setActive(false);
+        resumeRepository.save(deleted);
+
+        StudyPlanDtos.WeekView week = studyPlanService.week(userId);
+
+        assertFalse(week.goals().stream().anyMatch(goal -> goal.title().equals("Improve resume score")));
+    }
+
+    @Test
     void crossUserTaskAccessIsRejected() {
         Long userA = seedStudent("owner@studentos.com");
         Long userB = seedStudent("intruder@studentos.com");
