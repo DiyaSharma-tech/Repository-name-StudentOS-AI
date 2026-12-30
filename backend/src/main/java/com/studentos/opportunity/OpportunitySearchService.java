@@ -261,6 +261,15 @@ public class OpportunitySearchService {
         List<Long> ids = opportunities.stream().map(Opportunity::getId).toList();
         Map<Long, OpportunityRequirement> requirements = requirementRepository.findByOpportunityIdIn(ids)
                 .stream().collect(Collectors.toMap(OpportunityRequirement::getOpportunityId, Function.identity()));
+        return toCards(userId, opportunities, matches, eligibilityStatuses, requirements);
+    }
+
+    private List<OpportunityDTO> toCards(Long userId, List<Opportunity> opportunities,
+                                         Map<Long, Integer> matches,
+                                         Map<Long, String> eligibilityStatuses,
+                                         Map<Long, OpportunityRequirement> requirements) {
+        if (opportunities.isEmpty()) return List.of();
+        List<Long> ids = opportunities.stream().map(Opportunity::getId).toList();
         Set<Long> saved = savedOpportunityRepository.findByUserIdAndOpportunityIdIn(userId, ids).stream()
                 .map(s -> s.getOpportunityId()).collect(Collectors.toSet());
         Map<Long, OpportunityApplication> applications = applicationRepository
@@ -367,14 +376,17 @@ public class OpportunitySearchService {
     @Transactional(readOnly = true)
     public List<OpportunityDTO> cardsForSaved(Long userId, List<Opportunity> opportunities) {
         if (opportunities.isEmpty()) return List.of();
-        Map<Long, OpportunityMatchDTO> matchResults = matchService.matchAll(userId, opportunities);
+        List<Long> ids = opportunities.stream().map(Opportunity::getId).toList();
+        Map<Long, OpportunityRequirement> requirements = requirementRepository.findByOpportunityIdIn(ids)
+                .stream().collect(Collectors.toMap(OpportunityRequirement::getOpportunityId, Function.identity()));
+        Map<Long, OpportunityMatchDTO> matchResults = matchService.matchAll(userId, opportunities, requirements);
         Map<Long, Integer> matches = new LinkedHashMap<>();
         Map<Long, String> eligibility = new LinkedHashMap<>();
         matchResults.forEach((id, result) -> {
             matches.put(id, result.overallMatch());
             eligibility.put(id, result.eligibilityStatus());
         });
-        return toCards(userId, opportunities, matches, eligibility);
+        return toCards(userId, opportunities, matches, eligibility, requirements);
     }
 
     /** Personalized card for a single opportunity (saved list / details). */
