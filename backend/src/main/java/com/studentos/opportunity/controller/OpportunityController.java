@@ -215,6 +215,7 @@ public class OpportunityController {
                 .map(s -> opportunityRepository.findById(s.getOpportunityId()))
                 .filter(java.util.Optional::isPresent)
                 .map(java.util.Optional::get)
+                .filter(o -> o.getStatus() != Opportunity.Status.DRAFT)
                 .map(o -> searchService.card(principal.id(), o))
                 .toList();
         return ApiResponse.success(result);
