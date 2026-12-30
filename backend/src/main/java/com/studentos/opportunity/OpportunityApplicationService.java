@@ -399,8 +399,13 @@ public class OpportunityApplicationService {
                 ? applicationRepository.findByOpportunityIdAndStatus(opportunityId, parseStatus(status), pageable)
                 : applicationRepository.findByOpportunityId(opportunityId, pageable);
 
-        List<OpportunityAdminApplicationDTO> list = appPage.getContent().stream().map(app -> {
-            User u = userRepository.findById(app.getUserId()).orElse(null);
+        List<OpportunityApplication> applications = appPage.getContent();
+        Map<Long, User> users = userRepository.findAllById(
+                        applications.stream().map(OpportunityApplication::getUserId).distinct().toList())
+                .stream().collect(java.util.stream.Collectors.toMap(User::getId, user -> user));
+
+        List<OpportunityAdminApplicationDTO> list = applications.stream().map(app -> {
+            User u = users.get(app.getUserId());
             String name = u == null ? "Unknown Student" : u.getName();
             String email = u == null ? "" : u.getEmail();
             Integer matchScore = matchService.match(app.getUserId(), opp).overallMatch();
