@@ -302,7 +302,7 @@ public class ProjectWorkspaceService {
 
     @Transactional
     public PortfolioDtos.ProjectView convertToPortfolio(Long userId, Long projectId) {
-        PortfolioProject project = loadProject(userId, projectId);
+        PortfolioProject project = loadOwnedProject(userId, projectId);
         if (project.getLifecycle() != PortfolioProject.Lifecycle.COMPLETED && project.getStatus() != PortfolioProject.Status.COMPLETED) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Only completed projects can be added to the portfolio.");
         }
@@ -316,7 +316,7 @@ public class ProjectWorkspaceService {
 
     @Transactional
     public PortfolioDtos.ProjectView addToResume(Long userId, Long projectId) {
-        PortfolioProject project = loadProject(userId, projectId);
+        PortfolioProject project = loadOwnedProject(userId, projectId);
         project.setResumeSelected(true);
         project = projectRepository.save(project);
         upsertResumeProject(userId, project);
@@ -349,6 +349,11 @@ public class ProjectWorkspaceService {
             }
         }
         return new PortfolioDtos.AiPlanResponse(mode, fallback, false, suggestions);
+    }
+
+    private PortfolioProject loadOwnedProject(Long userId, Long projectId) {
+        return projectRepository.findByUserIdAndId(userId, projectId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Project not found."));
     }
 
     private PortfolioProject loadProject(Long userId, Long projectId) {
