@@ -148,6 +148,10 @@ public class NewsService {
         NewsArticle article = articleRepository.findById(articleId)
                 .orElseThrow(() -> new ResourceNotFoundException("News article not found"));
 
+        if (article.getStatus() != NewsArticle.Status.ACTIVE) {
+            throw new ResourceNotFoundException("News article is no longer available");
+        }
+
         if (savedNewsRepository.existsByUserIdAndNewsArticleId(userId, articleId)) {
             return true;
         }
@@ -197,8 +201,10 @@ public class NewsService {
 
     @Transactional
     public void markAsRead(Long userId, Long articleId) {
-        if (!articleRepository.existsById(articleId)) {
-            throw new ResourceNotFoundException("News article not found");
+        NewsArticle article = articleRepository.findById(articleId)
+                .orElseThrow(() -> new ResourceNotFoundException("News article not found"));
+        if (article.getStatus() != NewsArticle.Status.ACTIVE) {
+            throw new ResourceNotFoundException("News article is no longer available");
         }
         if (!readHistoryRepository.existsByUserIdAndNewsArticleId(userId, articleId)) {
             try {
