@@ -52,8 +52,10 @@ public class NewsRecommendationService {
             return Collections.emptyList();
         }
 
-        StudentProfile profile = profileRepository.findByUserId(userId).orElse(null);
-        List<Resume> resumes = resumeRepository.findByUserIdOrderByUpdatedAtDesc(userId);
+        StudentProfile profile = userId != null ? profileRepository.findByUserId(userId).orElse(null) : null;
+        List<Resume> resumes = userId != null
+                ? resumeRepository.findByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId)
+                : Collections.emptyList();
 
         Set<String> skills = new HashSet<>();
         Set<String> interests = new HashSet<>();
@@ -83,10 +85,15 @@ public class NewsRecommendationService {
             }
         }
 
-        Set<Long> savedIds = savedNewsRepository.findByUserId(userId).stream()
-                .map(s -> s.getNewsArticleId()).collect(Collectors.toSet());
-        Set<Long> readIds = readHistoryRepository.findByUserId(userId).stream()
-                .map(r -> r.getNewsArticleId()).collect(Collectors.toSet());
+        List<Long> candidateIds = candidates.stream().map(NewsArticle::getId).toList();
+        Set<Long> savedIds = userId != null && !candidateIds.isEmpty()
+                ? savedNewsRepository.findByUserIdAndNewsArticleIdIn(userId, candidateIds).stream()
+                        .map(s -> s.getNewsArticleId()).collect(Collectors.toSet())
+                : Collections.emptySet();
+        Set<Long> readIds = userId != null && !candidateIds.isEmpty()
+                ? readHistoryRepository.findByUserIdAndNewsArticleIdIn(userId, candidateIds).stream()
+                        .map(r -> r.getNewsArticleId()).collect(Collectors.toSet())
+                : Collections.emptySet();
 
         String finalCareerGoal = careerGoal;
         String finalDreamCompany = dreamCompany;
