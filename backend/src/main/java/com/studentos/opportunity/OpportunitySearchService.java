@@ -140,8 +140,12 @@ public class OpportunitySearchService {
                 s -> s.opportunity.getId(), Scored::match));
         Map<Long, String> eligibilityStatuses = selected.stream().collect(Collectors.toMap(
                 s -> s.opportunity.getId(), Scored::eligibilityStatus));
+        List<Long> selectedIds = selectedOpportunities.stream().map(Opportunity::getId).toList();
+        Map<Long, OpportunityApplication> selectedApplications = applicationRepository
+                .findByUserIdAndOpportunityIdIn(userId, selectedIds).stream()
+                .collect(Collectors.toMap(OpportunityApplication::getOpportunityId, Function.identity()));
         List<OpportunityDTO> content = toCards(userId, selectedOpportunities,
-                matchScores, eligibilityStatuses);
+                matchScores, eligibilityStatuses, scanRequirements, scanSavedIds, selectedApplications);
         return new PageImpl<>(content, PageRequest.of(filter.page(), filter.size()), scored.size());
     }
 
@@ -261,6 +265,16 @@ public class OpportunitySearchService {
         Map<Long, OpportunityApplication> applications = applicationRepository
                 .findByUserIdAndOpportunityIdIn(userId, ids).stream()
                 .collect(Collectors.toMap(OpportunityApplication::getOpportunityId, Function.identity()));
+        return toCards(userId, opportunities, matches, eligibilityStatuses, requirements, saved, applications);
+    }
+
+    private List<OpportunityDTO> toCards(Long userId, List<Opportunity> opportunities,
+                                         Map<Long, Integer> matches,
+                                         Map<Long, String> eligibilityStatuses,
+                                         Map<Long, OpportunityRequirement> requirements,
+                                         Set<Long> saved,
+                                         Map<Long, OpportunityApplication> applications) {
+        if (opportunities.isEmpty()) return List.of();
         List<Long> companyIds = opportunities.stream().map(Opportunity::getCompanyId)
                 .filter(java.util.Objects::nonNull).distinct().toList();
         Map<Long, String> companyNames = companyRepository.findAllById(companyIds).stream()
