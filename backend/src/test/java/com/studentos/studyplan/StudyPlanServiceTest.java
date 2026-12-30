@@ -39,6 +39,26 @@ class StudyPlanServiceTest {
     @Autowired private XpTransactionRepository xpTransactionRepository;
 
     @Test
+    void overdueTasksAreMarkedInBulkWhenExistingPlanIsRead() {
+        Long userId = seedStudent("overdue@studentos.com");
+        seedClassroom();
+        StudyPlanDtos.PlanView plan = studyPlanService.generateToday(userId);
+        Long taskId = plan.tasks().get(0).id();
+
+        StudyTask task = taskRepository.findById(taskId).orElseThrow();
+        task.setTargetDate(plan.date().minusDays(2));
+        task.setStatus(StudyTask.Status.IN_PROGRESS);
+        taskRepository.save(task);
+
+        StudyPlanDtos.PlanView refreshed = studyPlanService.today(userId);
+
+        assertEquals(StudyTask.Status.OVERDUE,
+                taskRepository.findById(taskId).orElseThrow().getStatus());
+        assertTrue(refreshed.tasks().stream().anyMatch(t -> t.id().equals(taskId)
+                && t.status() == StudyTask.Status.OVERDUE));
+    }
+
+    @Test
     void limitedTimePlanNeverExceedsAvailableMinutes() {
         Long userId = seedStudent("limited@studentos.com");
         seedClassroom();
