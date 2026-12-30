@@ -132,8 +132,9 @@ public class OpportunitySearchService {
     }
 
     private Specification<Opportunity> buildSpec(OpportunityFilterDTO f) {
-        Specification<Opportunity> spec = (root, query, cb) -> cb.notEqual(root.get("status"),
-                Opportunity.Status.DRAFT);
+        Specification<Opportunity> spec = (root, query, cb) -> cb.and(
+                cb.notEqual(root.get("status"), Opportunity.Status.DRAFT),
+                cb.notEqual(root.get("status"), Opportunity.Status.ARCHIVED));
 
         if (hasText(f.type())) {
             Opportunity.Type type = parseType(f.type());
