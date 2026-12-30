@@ -31,7 +31,7 @@ class NewsRateLimiterTest {
         NewsRateLimiter limiter = new NewsRateLimiter();
         int requestCount = 24;
         int allowedLimit = 5;
-        ExecutorService executor = Executors.newFixedThreadPool(12);
+        ExecutorService executor = Executors.newFixedThreadPool(requestCount);
         CountDownLatch ready = new CountDownLatch(requestCount);
         CountDownLatch start = new CountDownLatch(1);
         AtomicInteger accepted = new AtomicInteger();
