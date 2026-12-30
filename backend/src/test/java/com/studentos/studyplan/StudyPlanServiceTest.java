@@ -73,6 +73,37 @@ class StudyPlanServiceTest {
     }
 
     @Test
+    void marksTasksOlderThanThirtyDaysOverdue() {
+        Long userId = seedStudent("old-overdue@studentos.com");
+        LocalDate oldDate = LocalDate.now().minusDays(31);
+
+        StudyPlan oldPlan = new StudyPlan();
+        oldPlan.setUserId(userId);
+        oldPlan.setPlanDate(oldDate);
+        oldPlan.setWeekStart(oldDate.minusDays(oldDate.getDayOfWeek().getValue() - 1L));
+        oldPlan.setAvailableMinutes(120);
+        oldPlan.setPlannedMinutes(30);
+        oldPlan = planRepository.save(oldPlan);
+
+        StudyTask oldTask = new StudyTask();
+        oldTask.setPlanId(oldPlan.getId());
+        oldTask.setUserId(userId);
+        oldTask.setType(StudyTask.Type.LEARNING);
+        oldTask.setTitle("Old unfinished topic");
+        oldTask.setDescription("Finish the old topic.");
+        oldTask.setEstimatedMinutes(30);
+        oldTask.setPriority(StudyTask.Priority.MEDIUM);
+        oldTask.setSource(StudyTask.Source.CLASSROOM);
+        oldTask.setTargetDate(oldDate);
+        taskRepository.save(oldTask);
+
+        studyPlanService.generateToday(userId);
+
+        assertEquals(StudyTask.Status.OVERDUE,
+                taskRepository.findByIdAndUserId(oldTask.getId(), userId).orElseThrow().getStatus());
+    }
+
+    @Test
     void limitedTimePlanNeverExceedsAvailableMinutes() {
         Long userId = seedStudent("limited@studentos.com");
         seedClassroom();
