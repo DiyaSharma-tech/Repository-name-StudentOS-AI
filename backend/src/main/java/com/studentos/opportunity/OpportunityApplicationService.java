@@ -107,6 +107,9 @@ public class OpportunityApplicationService {
         if (status == Opportunity.Status.DRAFT) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "This opportunity is not open yet.");
         }
+        if (status == Opportunity.Status.ARCHIVED) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "This opportunity is no longer available.");
+        }
 
         String eligibility = eligibilityService.check(userId, opportunity).status();
         if ("NOT_ELIGIBLE".equals(eligibility)) {

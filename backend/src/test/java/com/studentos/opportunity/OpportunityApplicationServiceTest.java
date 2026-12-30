@@ -156,6 +156,22 @@ class OpportunityApplicationServiceTest {
     }
 
     @Test
+    void rejectArchivedOpportunity() {
+        Long userId = 100L;
+        Long oppId = 1L;
+
+        Opportunity opp = new Opportunity();
+        opp.setId(oppId);
+        opp.setStatus(Opportunity.Status.ARCHIVED);
+
+        when(opportunityRepository.findById(oppId)).thenReturn(Optional.of(opp));
+
+        ApiException ex = assertThrows(ApiException.class, () ->
+                service.apply(userId, oppId, null));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+    }
+
+    @Test
     void rejectExpiredOpportunity() {
         Long userId = 100L;
         Long oppId = 1L;
