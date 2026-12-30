@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.times;
@@ -76,14 +77,19 @@ class OpportunityMatchServiceTest {
         profile.setSkills(List.of("Java", "Spring Boot", "MySQL"));
         profile.setCareerGoal("Backend Engineer");
 
-        when(requirementRepository.findByOpportunityId(1L)).thenReturn(Optional.of(req));
+        when(requirementRepository.findByOpportunityIdIn(anyCollection())).thenReturn(List.of(req));
         when(profileRepository.findByUserId(userId)).thenReturn(Optional.of(profile));
         when(resumeRepository.findFirstByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId)).thenReturn(Optional.empty());
         when(eligibilityService.check(eq(userId), any(), any(StudentProfile.class), anySet())).thenReturn(
                 new OpportunityEligibilityDTO(true, "ELIGIBLE", List.of())
         );
 
-        OpportunityMatchDTO result = service.match(userId, opp);
+        Opportunity second = new Opportunity();
+        second.setId(2L);
+        second.setTitle("Java Developer Intern");
+        var batch = service.matchAll(userId, List.of(opp, second));
+        OpportunityMatchDTO result = batch.get(opp.getId());
+        assertEquals(2, batch.size());
 
         assertEquals(3, result.matchingSkills().size());
         assertTrue(result.matchingSkills().contains("java"));
