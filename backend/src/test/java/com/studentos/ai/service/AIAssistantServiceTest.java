@@ -131,13 +131,33 @@ class AIAssistantServiceTest {
     }
 
     @Test
+    void submitFeedbackRejectsMessagesFromAnotherUsersConversation() {
+        Long userId = 1L;
+        Long msgId = 51L;
+
+        AIMessage msg = new AIMessage();
+        msg.setId(msgId);
+        msg.setConversationId(12L);
+        when(messageRepository.findById(msgId)).thenReturn(Optional.of(msg));
+        when(conversationRepository.findByIdAndUserId(12L, userId)).thenReturn(Optional.empty());
+
+        assertThrows(com.studentos.common.ResourceNotFoundException.class, () ->
+                assistantService.submitFeedback(userId, msgId,
+                        new AIFeedbackRequest(AIFeedback.Rating.THUMBS_UP, "Not my message")));
+        verify(feedbackRepository, org.mockito.Mockito.never()).save(any());
+    }
+
+    @Test
     void submitFeedbackSavesRating() {
         Long userId = 1L;
         Long msgId = 50L;
 
         AIMessage msg = new AIMessage();
         msg.setId(msgId);
+        msg.setConversationId(12L);
         when(messageRepository.findById(msgId)).thenReturn(Optional.of(msg));
+        when(conversationRepository.findByIdAndUserId(12L, userId))
+                .thenReturn(Optional.of(new AIConversation()));
         when(feedbackRepository.findByMessageIdAndUserId(msgId, userId)).thenReturn(Optional.empty());
 
         assistantService.submitFeedback(userId, msgId, new AIFeedbackRequest(AIFeedback.Rating.THUMBS_UP, "Very accurate advice"));
