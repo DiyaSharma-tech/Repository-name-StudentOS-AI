@@ -93,8 +93,10 @@ public class OpportunitySearchService {
         List<Opportunity> pool = opportunityRepository.findAll(spec, scan).getContent();
 
         List<Scored> scored = pool.stream()
-                .map(o -> new Scored(o, matchService.match(userId, o).overallMatch(),
-                        eligibilityService.check(userId, o).status()))
+                .map(o -> {
+                    OpportunityMatchDTO match = matchService.match(userId, o);
+                    return new Scored(o, match.overallMatch(), match.eligibilityStatus());
+                })
                 .collect(Collectors.toList());
 
         if (filter.eligible() != null) {
