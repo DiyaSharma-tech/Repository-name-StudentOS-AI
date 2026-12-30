@@ -27,6 +27,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.never;
 
 @ExtendWith(MockitoExtension.class)
 class OpportunityMatchServiceTest {
@@ -90,5 +93,10 @@ class OpportunityMatchServiceTest {
         assertTrue(result.missingSkills().contains("docker"));
 
         assertTrue(result.overallMatch() >= 60);
+
+        verify(profileRepository, times(1)).findByUserId(userId);
+        verify(resumeRepository, times(1))
+                .findFirstByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId);
+        verify(resumeSkillRepository, never()).findByResumeIdOrderByDisplayOrderAsc(any());
     }
 }
