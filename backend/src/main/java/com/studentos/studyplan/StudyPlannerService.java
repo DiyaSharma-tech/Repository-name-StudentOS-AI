@@ -380,19 +380,15 @@ public class StudyPlannerService {
 
     private void addOpportunityCandidate(List<Candidate> list) {
         LocalDateTime now = LocalDateTime.now();
-        opportunityRepository.findByStatus(Opportunity.Status.ACTIVE).stream()
-                .filter(o -> o.getApplicationDeadline() != null)
-                .filter(o -> !o.getApplicationDeadline().isBefore(now))
-                .min(Comparator.comparing(Opportunity::getApplicationDeadline))
+        opportunityRepository.findFirstByStatusAndApplicationDeadlineGreaterThanEqualAndApplicationDeadlineLessThanOrderByApplicationDeadlineAsc(
+                        Opportunity.Status.ACTIVE, now, now.plusDays(4))
                 .ifPresent(o -> {
                     long days = Duration.between(now, o.getApplicationDeadline()).toDays();
-                    if (days <= 3) {
-                        list.add(candidate("Review " + o.getTitle(), StudyTask.Type.OPPORTUNITY,
-                                "Review this real opportunity before its deadline.",
-                                20, StudyTask.Priority.HIGH, StudyTask.Source.OPPORTUNITY,
-                                "Application deadline is within " + Math.max(0, days) + " day(s).",
-                                "/opportunity-details.html?id=" + o.getId(), "OPPORTUNITY", o.getId()));
-                    }
+                    list.add(candidate("Review " + o.getTitle(), StudyTask.Type.OPPORTUNITY,
+                            "Review this real opportunity before its deadline.",
+                            20, StudyTask.Priority.HIGH, StudyTask.Source.OPPORTUNITY,
+                            "Application deadline is within " + Math.max(0, days) + " day(s).",
+                            "/opportunity-details.html?id=" + o.getId(), "OPPORTUNITY", o.getId()));
                 });
     }
 
