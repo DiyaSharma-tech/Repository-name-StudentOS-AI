@@ -16,6 +16,8 @@ public interface NewsReadHistoryRepository extends JpaRepository<NewsReadHistory
 
     List<NewsReadHistory> findByUserId(Long userId);
 
+    List<NewsReadHistory> findByUserIdAndNewsArticleIdIn(Long userId, java.util.Collection<Long> newsArticleIds);
+
     Page<NewsReadHistory> findByUserIdOrderByReadAtDesc(Long userId, Pageable pageable);
 
     long countByUserId(Long userId);

@@ -13,10 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 public class NewsTrendingService {
@@ -45,13 +44,18 @@ public class NewsTrendingService {
             candidates = articleRepository.findTop100ByStatusOrderByPublishedAtDesc(NewsArticle.Status.ACTIVE);
         }
 
-        Set<Long> userSaved = (userId != null)
-                ? savedNewsRepository.findByUserId(userId).stream().map(s -> s.getNewsArticleId()).collect(Collectors.toSet())
-                : Collections.emptySet();
-
-        Set<Long> userRead = (userId != null)
-                ? readHistoryRepository.findByUserId(userId).stream().map(r -> r.getNewsArticleId()).collect(Collectors.toSet())
-                : Collections.emptySet();
+        Set<Long> candidateIds = candidates.stream()
+                .map(NewsArticle::getId)
+                .filter(java.util.Objects::nonNull)
+                .collect(java.util.stream.Collectors.toSet());
+        Set<Long> userSaved = new HashSet<>();
+        Set<Long> userRead = new HashSet<>();
+        if (userId != null && !candidateIds.isEmpty()) {
+            savedNewsRepository.findByUserIdAndNewsArticleIdIn(userId, candidateIds)
+                    .forEach(saved -> userSaved.add(saved.getNewsArticleId()));
+            readHistoryRepository.findByUserIdAndNewsArticleIdIn(userId, candidateIds)
+                    .forEach(read -> userRead.add(read.getNewsArticleId()));
+        }
 
         LocalDateTime now = LocalDateTime.now();
         List<TrendingNewsDTO> list = new ArrayList<>();
