@@ -1,6 +1,7 @@
 package com.studentos.xp;
 
 import com.studentos.classroom.Topic;
+import com.studentos.auth.UserRepository;
 import com.studentos.coding.CodingProblem;
 import com.studentos.roadmap.RoadmapMilestone;
 import org.springframework.stereotype.Service;
@@ -31,9 +32,16 @@ public class XpService {
     private static final int XP_MILESTONE_HARD = 60;
 
     private final XpTransactionRepository repository;
+    private final UserRepository userRepository;
 
-    public XpService(XpTransactionRepository repository) {
+    public XpService(XpTransactionRepository repository, UserRepository userRepository) {
         this.repository = repository;
+        this.userRepository = userRepository;
+    }
+
+    /** Serialize XP idempotency checks for the same student across concurrent requests. */
+    private void lockUserForAward(Long userId) {
+        userRepository.findByIdForXpAward(userId);
     }
 
     /**
@@ -42,6 +50,7 @@ public class XpService {
      */
     @Transactional
     public int awardTopicCompletion(Long userId, Long topicId, Topic.Difficulty difficulty) {
+        lockUserForAward(userId);
         if (repository.existsByUserIdAndSourceAndReferenceId(userId, SOURCE_TOPIC_COMPLETED, topicId)) {
             return 0;
         }
@@ -69,6 +78,7 @@ public class XpService {
      */
     @Transactional
     public int awardMilestoneCompletion(Long userId, Long milestoneId, RoadmapMilestone.Difficulty difficulty) {
+        lockUserForAward(userId);
         if (repository.existsByUserIdAndSourceAndReferenceId(userId, SOURCE_ROADMAP_MILESTONE_COMPLETED, milestoneId)) {
             return 0;
         }
@@ -96,6 +106,7 @@ public class XpService {
      */
     @Transactional
     public int awardCodingSolve(Long userId, Long problemId, CodingProblem.Difficulty difficulty) {
+        lockUserForAward(userId);
         if (repository.existsByUserIdAndSourceAndReferenceId(userId, SOURCE_CODING_PROBLEM_SOLVED, problemId)) {
             return 0;
         }
@@ -119,6 +130,7 @@ public class XpService {
 
     @Transactional
     public int awardStudyTaskCompletion(Long userId, Long taskId, int estimatedMinutes) {
+        lockUserForAward(userId);
         if (repository.existsByUserIdAndSourceAndReferenceId(userId, SOURCE_STUDY_TASK_COMPLETED, taskId)) {
             return 0;
         }
@@ -134,6 +146,7 @@ public class XpService {
 
     @Transactional
     public int awardProjectCompleted(Long userId, Long projectId) {
+        lockUserForAward(userId);
         if (repository.existsByUserIdAndSourceAndReferenceId(userId, SOURCE_PROJECT_COMPLETED, projectId)) {
             return 0;
         }
@@ -148,6 +161,7 @@ public class XpService {
 
     @Transactional
     public int awardProjectTaskCompleted(Long userId, Long taskId) {
+        lockUserForAward(userId);
         if (repository.existsByUserIdAndSourceAndReferenceId(userId, SOURCE_PROJECT_TASK_COMPLETED, taskId)) {
             return 0;
         }
@@ -162,6 +176,7 @@ public class XpService {
 
     @Transactional
     public int awardProjectMilestoneCompleted(Long userId, Long milestoneId) {
+        lockUserForAward(userId);
         if (repository.existsByUserIdAndSourceAndReferenceId(userId, SOURCE_PROJECT_MILESTONE_COMPLETED, milestoneId)) {
             return 0;
         }
