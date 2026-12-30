@@ -245,15 +245,27 @@ public class DashboardService {
     }
 
     private List<AchievementSummaryDTO> buildAchievements(Long userId) {
-        Map<Long, Achievement> byId = achievementRepository.findAll().stream()
+        List<UserAchievement> unlocked = userAchievementRepository
+                .findByUserIdOrderByUnlockedAtDesc(userId);
+        if (unlocked.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> achievementIds = unlocked.stream()
+                .map(UserAchievement::getAchievementId)
+                .distinct()
+                .toList();
+        Map<Long, Achievement> byId = achievementRepository.findAllById(achievementIds).stream()
                 .collect(Collectors.toMap(Achievement::getId, Function.identity()));
-        return userAchievementRepository.findByUserIdOrderByUnlockedAtDesc(userId).stream()
+
+        return unlocked.stream()
                 .map(ua -> {
-                    Achievement a = byId.get(ua.getAchievementId());
-                    if (a == null) {
+                    Achievement achievement = byId.get(ua.getAchievementId());
+                    if (achievement == null) {
                         return null;
                     }
-                    return new AchievementSummaryDTO(a.getTitle(), a.getDescription(), a.getIcon(), ua.getUnlockedAt());
+                    return new AchievementSummaryDTO(achievement.getTitle(), achievement.getDescription(),
+                            achievement.getIcon(), ua.getUnlockedAt());
                 })
                 .filter(java.util.Objects::nonNull)
                 .toList();
