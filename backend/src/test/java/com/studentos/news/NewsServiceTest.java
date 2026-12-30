@@ -195,4 +195,16 @@ class NewsServiceTest {
         assertThrows(ResourceNotFoundException.class, () -> newsService.markAsRead(10L, 102L));
         org.mockito.Mockito.verifyNoInteractions(readHistoryRepository);
     }
+
+    @Test
+    void throwsNotFoundForArchivedArticle() {
+        NewsArticle article = new NewsArticle();
+        article.setId(101L);
+        article.setStatus(NewsArticle.Status.ARCHIVED);
+
+        when(articleRepository.findById(101L)).thenReturn(Optional.of(article));
+
+        assertThrows(ResourceNotFoundException.class, () -> newsService.getArticleDetail(10L, 101L));
+        org.mockito.Mockito.verify(articleRepository, org.mockito.Mockito.never()).save(article);
+    }
 }
