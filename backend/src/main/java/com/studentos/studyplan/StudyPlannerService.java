@@ -438,6 +438,11 @@ public class StudyPlannerService {
             int planned = taskRepository.findByPlanIdOrderByPriorityDescIdAsc(plan.getId()).stream()
                     .filter(t -> t.getStatus() != StudyTask.Status.SKIPPED)
                     .mapToInt(StudyTask::getEstimatedMinutes).sum();
+            if (planned == 0 && skipped.getEstimatedMinutes() > plan.getAvailableMinutes()) {
+                plan.setAvailableMinutes(skipped.getEstimatedMinutes());
+                planRepository.save(plan);
+                break;
+            }
             if (planned + skipped.getEstimatedMinutes() <= plan.getAvailableMinutes()) {
                 break;
             }
