@@ -123,11 +123,8 @@ public class OpportunityApplicationService {
         String coverLetter = null;
         if (request != null) {
             if (request.resumeId() != null) {
-                Resume resume = resumeRepository.findById(request.resumeId())
+                Resume resume = resumeRepository.findByIdAndUserIdAndIsActiveTrue(request.resumeId(), userId)
                         .orElseThrow(() -> new ResourceNotFoundException("Selected resume not found"));
-                if (!resume.getUserId().equals(userId)) {
-                    throw new ApiException(HttpStatus.FORBIDDEN, "You may only submit your own resume.");
-                }
                 resumeId = resume.getId();
             }
             if (request.coverLetter() != null && !request.coverLetter().isBlank()) {

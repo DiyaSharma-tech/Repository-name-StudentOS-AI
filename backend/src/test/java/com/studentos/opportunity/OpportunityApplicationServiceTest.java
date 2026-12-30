@@ -87,7 +87,7 @@ class OpportunityApplicationServiceTest {
         when(eligibilityService.check(eq(userId), eq(opp)))
                 .thenReturn(new OpportunityEligibilityDTO(true, "ELIGIBLE", List.of()));
         when(applicationRepository.existsByUserIdAndOpportunityId(userId, oppId)).thenReturn(false);
-        when(resumeRepository.findById(resumeId)).thenReturn(Optional.of(resume));
+        when(resumeRepository.findByIdAndUserIdAndIsActiveTrue(resumeId, userId)).thenReturn(Optional.of(resume));
 
         OpportunityApplication savedApp = new OpportunityApplication();
         savedApp.setId(999L);
@@ -140,19 +140,35 @@ class OpportunityApplicationServiceTest {
         opp.setStatus(Opportunity.Status.ACTIVE);
         opp.setApplicationDeadline(LocalDateTime.now().plusDays(10));
 
-        Resume resume = new Resume();
-        resume.setId(resumeId);
-        resume.setUserId(200L); // Different user
-
         when(opportunityRepository.findById(oppId)).thenReturn(Optional.of(opp));
         when(eligibilityService.check(eq(userId), eq(opp)))
                 .thenReturn(new OpportunityEligibilityDTO(true, "ELIGIBLE", List.of()));
         when(applicationRepository.existsByUserIdAndOpportunityId(userId, oppId)).thenReturn(false);
-        when(resumeRepository.findById(resumeId)).thenReturn(Optional.of(resume));
+        when(resumeRepository.findByIdAndUserIdAndIsActiveTrue(resumeId, userId)).thenReturn(Optional.empty());
 
-        ApiException ex = assertThrows(ApiException.class, () ->
+        assertThrows(ResourceNotFoundException.class, () ->
                 service.apply(userId, oppId, new OpportunityApplicationService.ApplyRequest(resumeId, "cover note")));
-        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+
+    }
+
+    @Test
+    void rejectSoftDeletedResumeWhenApplying() {
+        Long userId = 100L;
+        Long oppId = 1L;
+        Long resumeId = 50L;
+        Opportunity opp = new Opportunity();
+        opp.setId(oppId);
+        opp.setStatus(Opportunity.Status.ACTIVE);
+        opp.setApplicationDeadline(LocalDateTime.now().plusDays(10));
+        when(opportunityRepository.findById(oppId)).thenReturn(Optional.of(opp));
+        when(eligibilityService.check(eq(userId), eq(opp)))
+                .thenReturn(new OpportunityEligibilityDTO(true, "ELIGIBLE", List.of()));
+        when(applicationRepository.existsByUserIdAndOpportunityId(userId, oppId)).thenReturn(false);
+        when(resumeRepository.findByIdAndUserIdAndIsActiveTrue(resumeId, userId)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () ->
+                service.apply(userId, oppId, new OpportunityApplicationService.ApplyRequest(resumeId, "cover note")));
+        verify(applicationRepository, org.mockito.Mockito.never()).save(any(OpportunityApplication.class));
     }
 
     @Test
