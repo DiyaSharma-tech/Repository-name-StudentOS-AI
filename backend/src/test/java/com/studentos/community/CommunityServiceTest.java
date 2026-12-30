@@ -15,6 +15,8 @@ import com.studentos.profile.ProfileRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -60,6 +62,29 @@ class CommunityServiceTest {
                 conversations, conversationMembers, messages, reports, blocked,
                 notifications, rateLimiter
         );
+    }
+
+
+    @Test
+    void bookmarkedPostsAreLoadedInOneBatchAndDeletedPostsAreExcluded() {
+        Long userId = 10L;
+        SavedPost saved = new SavedPost();
+        saved.setUserId(userId);
+        saved.setPostId(101L);
+
+        CommunityPost deleted = new CommunityPost();
+        deleted.setId(101L);
+        deleted.setDeletedAt(LocalDateTime.now());
+
+        when(savedPosts.findByUserIdOrderBySavedAtDesc(eq(userId), any(PageRequest.class)))
+                .thenReturn(new PageImpl<>(List.of(saved)));
+        when(posts.findAllById(List.of(101L))).thenReturn(List.of(deleted));
+
+        var result = service.getBookmarkedPosts(userId, 0, 20);
+
+        assertTrue(result.getContent().isEmpty());
+        verify(posts).findAllById(List.of(101L));
+        verify(posts, never()).findById(anyLong());
     }
 
     @Test
