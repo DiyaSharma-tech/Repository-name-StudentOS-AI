@@ -161,18 +161,19 @@ public class OpportunityRecommendationService {
             }
         }
 
-        List<OpportunityDTO> result = new ArrayList<>();
-        while (!similar.isEmpty()) {
+        List<Opportunity> ranked = new ArrayList<>();
+        Map<Long, Integer> similarityScores = new java.util.LinkedHashMap<>();
+        while (!similar.isEmpty() && ranked.size() < Math.max(0, limit)) {
             int best = 0;
             for (int i = 1; i < similar.size(); i++) {
                 if (scores.get(i) > scores.get(best)) best = i;
             }
-            Opportunity c = similar.remove(best);
+            Opportunity candidate = similar.remove(best);
             int score = scores.remove(best);
-            result.add(toCard(userId, c, score, requirementsByOpportunity.get(c.getId())));
-            if (result.size() >= limit) break;
+            ranked.add(candidate);
+            similarityScores.put(candidate.getId(), score);
         }
-        return result;
+        return searchService.cardsForRecommendations(userId, ranked, similarityScores, Map.of());
     }
 
     private OpportunityDTO toCard(Long userId, Opportunity o, int similarity, OpportunityRequirement req) {
