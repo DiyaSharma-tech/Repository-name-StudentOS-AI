@@ -321,8 +321,12 @@ public class OpportunityApplicationService {
         application.setStatus(newStatus);
         if (newStatus == OpportunityApplication.Status.SHORTLISTED
                 || newStatus == OpportunityApplication.Status.INTERVIEW
-                || newStatus == OpportunityApplication.Status.OFFERED) {
+                || newStatus == OpportunityApplication.Status.OFFERED
+                || newStatus == OpportunityApplication.Status.SELECTED) {
             application.setReviewedAt(LocalDateTime.now());
+        }
+        if (newStatus == OpportunityApplication.Status.WITHDRAWN) {
+            application.setWithdrawnAt(LocalDateTime.now());
         }
         if (notes != null && !notes.isBlank()) {
             application.setNotes(clean(notes, 2000, application.getNotes()));
