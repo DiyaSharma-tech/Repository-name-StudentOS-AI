@@ -50,6 +50,21 @@ class StudyPlanServiceTest {
         roadmap.setVersion(3);
         roadmap = roadmapRepository.save(roadmap);
 
+        com.studentos.roadmap.Roadmap newerRoadmap = new com.studentos.roadmap.Roadmap();
+        newerRoadmap.setUserId(userId);
+        newerRoadmap.setName("Updated backend roadmap");
+        newerRoadmap.setStatus(com.studentos.roadmap.Roadmap.Status.ACTIVE);
+        newerRoadmap.setVersion(3);
+        newerRoadmap = roadmapRepository.save(newerRoadmap);
+
+        com.studentos.roadmap.RoadmapMilestone newerMilestone = new com.studentos.roadmap.RoadmapMilestone();
+        newerMilestone.setRoadmapId(newerRoadmap.getId());
+        newerMilestone.setUserId(userId);
+        newerMilestone.setTitle("Design API contract");
+        newerMilestone.setSequence(1);
+        newerMilestone.setStatus(com.studentos.roadmap.RoadmapMilestone.Status.AVAILABLE);
+        roadmapMilestoneRepository.save(newerMilestone);
+
         com.studentos.roadmap.RoadmapMilestone milestone = new com.studentos.roadmap.RoadmapMilestone();
         milestone.setRoadmapId(roadmap.getId());
         milestone.setUserId(userId);
@@ -68,7 +83,8 @@ class StudyPlanServiceTest {
 
         StudyPlanDtos.PlanView plan = studyPlanService.generateToday(userId);
 
-        assertTrue(plan.tasks().stream().anyMatch(task -> task.title().equals("Build REST API")));
+        assertTrue(plan.tasks().stream().anyMatch(task -> task.title().equals("Design API contract")));
+        assertTrue(plan.tasks().stream().noneMatch(task -> task.title().equals("Build REST API")));
         assertTrue(plan.tasks().stream().noneMatch(task -> task.title().equals("Deploy REST API")));
     }
 
