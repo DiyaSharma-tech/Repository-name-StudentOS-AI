@@ -302,16 +302,10 @@ public class StudyPlannerService {
     }
 
     private void addCodingCandidate(Long userId, List<Candidate> list, StudyPreference pref) {
-        Set<Long> solved = userCodingProgressRepository.findByUserId(userId).stream()
-                .filter(UserCodingProgress::isSolved)
-                .map(UserCodingProgress::getProblemId)
-                .collect(java.util.stream.Collectors.toSet());
         CodingProblem.Difficulty difficulty = pref.getPreferredDifficulty() == StudyPreference.Difficulty.INTENSIVE
                 ? CodingProblem.Difficulty.MEDIUM : CodingProblem.Difficulty.EASY;
-        codingProblemRepository.findAllActive().stream()
-                .filter(p -> !solved.contains(p.getId()))
-                .filter(p -> p.getDifficulty() == difficulty || difficulty == CodingProblem.Difficulty.EASY)
-                .findFirst()
+        codingProblemRepository.findFirstUnsolvedActiveForUser(userId,
+                        difficulty == CodingProblem.Difficulty.EASY ? null : difficulty)
                 .ifPresent(problem -> {
                     long solvedCount = codingSubmissionRepository.countSolvedByUserId(userId);
                     StudyTask.Priority priority = solvedCount < 5 ? StudyTask.Priority.HIGH : StudyTask.Priority.MEDIUM;
@@ -319,7 +313,7 @@ public class StudyPlannerService {
                             "Practice one real coding problem from the arena.",
                             45, priority, StudyTask.Source.CODING,
                             solvedCount < 5 ? "Coding practice has fewer than 5 solved problems." : "Keeps DSA consistency active.",
-                            "/coding.html", "CODING_PROBLEM", problem.getId()));
+                            "/coding.html", "CODING_PROBLEM", problem.getProblemId()));
                 });
     }
 
