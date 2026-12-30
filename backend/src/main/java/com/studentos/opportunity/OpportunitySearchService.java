@@ -296,7 +296,6 @@ public class OpportunitySearchService {
 
     private OpportunityDTO toCard(Long userId, Opportunity o, Integer match, String eligibilityStatus) {
         OpportunityRequirement req = requirementOf(o.getId());
-        Map<Long, String> companyNames = null;
         String companyName = null;
         if (o.getCompanyId() != null) {
             companyName = companyRepository.findById(o.getCompanyId()).map(c -> c.getName()).orElse(null);
@@ -310,10 +309,6 @@ public class OpportunitySearchService {
                 req == null ? List.of() : req.getPreferredSkills(),
                 days, saved, app != null, app == null ? null : app.getStatus().name(),
                 eligibilityStatus, match);
-    }
-
-    private boolean isSaved(Long userId, Long opportunityId) {
-        return savedOpportunityRepository.existsByUserIdAndOpportunityId(userId, opportunityId);
     }
 
     private OpportunityApplication applicationOf(Long userId, Long opportunityId) {
