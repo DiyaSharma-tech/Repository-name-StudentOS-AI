@@ -69,6 +69,7 @@ public class OpportunityAnalysisService {
     public AIOpportunityAnalysisDTO analyze(Long userId, Long opportunityId) {
         rateLimiter.check(userId, "analyze");
         Opportunity opportunity = opportunityRepository.findById(opportunityId)
+                .filter(o -> o.getStatus() != Opportunity.Status.DRAFT)
                 .orElseThrow(() -> new com.studentos.common.ResourceNotFoundException(
                         "Opportunity not found"));
 
