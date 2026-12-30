@@ -102,4 +102,25 @@ class OpportunityEligibilityServiceTest {
         assertFalse(result.eligible());
         assertEquals("NOT_ELIGIBLE", result.status());
     }
+
+    @Test
+    void reusesPreloadedRequirementWithoutQueryingRepository() {
+        Long userId = 10L;
+        Opportunity opp = new Opportunity();
+        opp.setId(1L);
+        OpportunityRequirement req = new OpportunityRequirement();
+        req.setOpportunityId(1L);
+        req.setGraduationYear(2027);
+        StudentProfile profile = new StudentProfile();
+        profile.setGraduationYear(2026);
+
+        when(eligibilityService.checkDrive(eq(userId), any(), any(StudentProfile.class), anySet()))
+                .thenReturn(new EligibilityDTO(true, "ELIGIBLE", List.of()));
+
+        OpportunityEligibilityDTO result = service.check(userId, opp, profile, java.util.Set.of("java"), req);
+
+        assertTrue(result.eligible());
+        org.mockito.Mockito.verifyNoInteractions(requirementRepository);
+        org.mockito.Mockito.verifyNoInteractions(profileRepository);
+    }
 }
