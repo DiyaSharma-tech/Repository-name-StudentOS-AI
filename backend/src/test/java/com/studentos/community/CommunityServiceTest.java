@@ -153,10 +153,32 @@ class CommunityServiceTest {
     }
 
     @Test
+    void reportRejectsMissingPostTarget() {
+        when(posts.findById(404L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> service.reportContent(10L, Report.TargetType.POST, 404L, "Spam"));
+
+        verify(reports, never()).save(any(Report.class));
+    }
+
+    @Test
+    void reportRejectsMissingCommentTarget() {
+        when(comments.findById(404L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> service.reportContent(10L, Report.TargetType.COMMENT, 404L, "Abuse"));
+
+        verify(reports, never()).save(any(Report.class));
+    }
+
+    @Test
     void preventDuplicateReportSubmission() {
         Long userId = 10L;
         Long targetId = 50L;
 
+        CommunityPost targetPost = new CommunityPost();
+        when(posts.findById(targetId)).thenReturn(Optional.of(targetPost));
         when(reports.findByReporterIdAndTargetTypeAndTargetId(userId, Report.TargetType.POST, targetId))
                 .thenReturn(Optional.of(new Report()));
 
