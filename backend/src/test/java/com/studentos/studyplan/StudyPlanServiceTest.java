@@ -11,6 +11,8 @@ import com.studentos.coding.CodingProblemRepository;
 import com.studentos.common.ApiException;
 import com.studentos.profile.ProfileRepository;
 import com.studentos.profile.StudentProfile;
+import com.studentos.resume.Resume;
+import com.studentos.resume.ResumeRepository;
 import com.studentos.xp.XpTransactionRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +39,7 @@ class StudyPlanServiceTest {
     @Autowired private TopicRepository topicRepository;
     @Autowired private CodingProblemRepository codingProblemRepository;
     @Autowired private XpTransactionRepository xpTransactionRepository;
+    @Autowired private ResumeRepository resumeRepository;
 
     @Test
     void limitedTimePlanNeverExceedsAvailableMinutes() {
@@ -93,6 +96,23 @@ class StudyPlanServiceTest {
                         && tx.getSource().equals("STUDY_TASK_COMPLETED")
                         && tx.getReferenceId().equals(taskId))
                 .count());
+    }
+
+    @Test
+    void softDeletedResumeIsNotUsedForPlannerRecommendations() {
+        Long userId = seedStudent("deleted-resume@studentos.com");
+        seedClassroom();
+
+        Resume deleted = new Resume();
+        deleted.setUserId(userId);
+        deleted.setTitle("Old resume");
+        deleted.setActive(false);
+        resumeRepository.save(deleted);
+
+        StudyPlanDtos.PlanView plan = studyPlanService.generateToday(userId);
+
+        assertTrue(plan.tasks().stream().anyMatch(t -> t.title().equals("Create or upload resume")));
+        assertFalse(plan.tasks().stream().anyMatch(t -> t.title().equals("Improve resume ATS")));
     }
 
     @Test
