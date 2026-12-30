@@ -301,7 +301,7 @@ public class OpportunitySearchService {
         if (o.getCompanyId() != null) {
             companyName = companyRepository.findById(o.getCompanyId()).map(c -> c.getName()).orElse(null);
         }
-        boolean saved = savedIds(userId).contains(o.getId());
+        boolean saved = savedOpportunityRepository.existsByUserIdAndOpportunityId(userId, o.getId());
         OpportunityApplication app = applicationOf(userId, o.getId());
         String status = o.effectiveStatus(LocalDateTime.now()).name();
         Long days = deadlineDays(o.getApplicationDeadline());
@@ -310,13 +310,6 @@ public class OpportunitySearchService {
                 req == null ? List.of() : req.getPreferredSkills(),
                 days, saved, app != null, app == null ? null : app.getStatus().name(),
                 eligibilityStatus, match);
-    }
-
-    private Set<Long> savedIds(Long userId) {
-        Set<Long> set = new LinkedHashSet<>();
-        savedOpportunityRepository.findByUserIdOrderBySavedAtDesc(userId)
-                .forEach(s -> set.add(s.getOpportunityId()));
-        return set;
     }
 
     private boolean isSaved(Long userId, Long opportunityId) {
