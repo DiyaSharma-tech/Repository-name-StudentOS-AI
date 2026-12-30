@@ -178,7 +178,10 @@ public class OpportunityImportService {
         to.setApplicationUrl(from.getApplicationUrl());
         to.setPublishedAt(from.getPublishedAt());
         to.setApplicationDeadline(from.getApplicationDeadline());
-        to.setStatus(from.getStatus());
+        // An administrator's archive decision must survive external feed refreshes.
+        if (to.getStatus() != Opportunity.Status.ARCHIVED) {
+            to.setStatus(from.getStatus());
+        }
     }
 
     private Long resolveCompany(String companyName) {
