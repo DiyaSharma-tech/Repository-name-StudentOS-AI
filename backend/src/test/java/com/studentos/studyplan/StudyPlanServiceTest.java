@@ -144,6 +144,42 @@ class StudyPlanServiceTest {
     }
 
     @Test
+    void rescheduleHandlesTaskLongerThanUpdatedDailyPreference() {
+        Long userId = seedStudent("reschedule-long-task@studentos.com");
+        setPreference(userId, 30);
+        LocalDate today = LocalDate.now();
+
+        StudyPlan originalPlan = new StudyPlan();
+        originalPlan.setUserId(userId);
+        originalPlan.setPlanDate(today);
+        originalPlan.setWeekStart(today.with(java.time.DayOfWeek.MONDAY));
+        originalPlan.setAvailableMinutes(30);
+        originalPlan.setPlannedMinutes(45);
+        originalPlan.setStrategy("Test plan");
+        originalPlan = planRepository.save(originalPlan);
+
+        StudyTask task = new StudyTask();
+        task.setPlanId(originalPlan.getId());
+        task.setUserId(userId);
+        task.setTargetDate(today);
+        task.setTitle("Previously planned longer task");
+        task.setType(StudyTask.Type.LEARNING);
+        task.setDescription("Preference changed after task creation");
+        task.setEstimatedMinutes(45);
+        task.setPriority(StudyTask.Priority.MEDIUM);
+        task.setSource(StudyTask.Source.CLASSROOM);
+        task.setStatus(StudyTask.Status.NOT_STARTED);
+        task.setReferenceType("TOPIC");
+        task.setReferenceId(9002L);
+        task = taskRepository.save(task);
+
+        studyPlanService.skipTask(userId, task.getId(), "Reschedule");
+
+        StudyPlan nextPlan = planRepository.findByUserIdAndPlanDate(userId, today.plusDays(1)).orElseThrow();
+        assertEquals(45, nextPlan.getAvailableMinutes());
+    }
+
+    @Test
     void doubleCompleteAwardsXpOnce() {
         Long userId = seedStudent("complete@studentos.com");
         seedClassroom();
