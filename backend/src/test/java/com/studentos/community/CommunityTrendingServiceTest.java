@@ -18,6 +18,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class CommunityTrendingServiceTest {
@@ -41,7 +42,7 @@ class CommunityTrendingServiceTest {
         CommunityPost postLow = new CommunityPost();
         postLow.setCreatedAt(LocalDateTime.now().minusDays(10));
 
-        when(postRepository.findAllByOrderByCreatedAtDesc(any(PageRequest.class)))
+        when(postRepository.findByDeletedAtIsNullOrderByCreatedAtDesc(any(PageRequest.class)))
                 .thenReturn(new PageImpl<>(List.of(postHigh, postLow)));
         when(communityService.postVisible(any(), any())).thenReturn(true);
 
@@ -68,5 +69,6 @@ class CommunityTrendingServiceTest {
         assertEquals(2, trending.size());
         assertEquals("High Engagement", trending.get(0).post().title());
         assertTrue(trending.get(0).trendingScore() > trending.get(1).trendingScore());
+        verify(postRepository).findByDeletedAtIsNullOrderByCreatedAtDesc(PageRequest.of(0, 100));
     }
 }
