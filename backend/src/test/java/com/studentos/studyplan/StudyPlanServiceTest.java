@@ -7,6 +7,8 @@ import com.studentos.classroom.SubjectRepository;
 import com.studentos.classroom.Topic;
 import com.studentos.classroom.TopicRepository;
 import com.studentos.coding.CodingProblem;
+import com.studentos.coding.UserCodingProgress;
+import com.studentos.coding.UserCodingProgressRepository;
 import com.studentos.coding.CodingProblemRepository;
 import com.studentos.common.ApiException;
 import com.studentos.profile.ProfileRepository;
@@ -36,7 +38,40 @@ class StudyPlanServiceTest {
     @Autowired private SubjectRepository subjectRepository;
     @Autowired private TopicRepository topicRepository;
     @Autowired private CodingProblemRepository codingProblemRepository;
+    @Autowired private UserCodingProgressRepository userCodingProgressRepository;
     @Autowired private XpTransactionRepository xpTransactionRepository;
+
+    @Test
+    void plannerSkipsSolvedCodingProblemsWithoutLoadingAllProgress() {
+        Long userId = seedStudent("coding-plan@studentos.com");
+        CodingProblem solved = createCodingProblem("Solved problem");
+        CodingProblem next = createCodingProblem("Next problem");
+        UserCodingProgress progress = new UserCodingProgress();
+        progress.setUserId(userId);
+        progress.setProblemId(solved.getId());
+        progress.setSolved(true);
+        userCodingProgressRepository.save(progress);
+
+        StudyPlanDtos.PlanView plan = studyPlanService.generateToday(userId);
+
+        assertTrue(plan.tasks().stream().anyMatch(task -> task.title().equals("Next problem")));
+        assertFalse(plan.tasks().stream().anyMatch(task -> task.title().equals("Solved problem")));
+    }
+
+    private CodingProblem createCodingProblem(String title) {
+        CodingProblem problem = new CodingProblem();
+        problem.setSlug(title.toLowerCase().replace(" ", "-") + "-" + System.nanoTime());
+        problem.setTitle(title);
+        problem.setDescription("Practice problem");
+        problem.setDifficulty(CodingProblem.Difficulty.EASY);
+        problem.setTopic(CodingProblem.Topic.ARRAYS);
+        problem.setSampleInput("1");
+        problem.setSampleOutput("1");
+        problem.setStarterCodeJava("class Solution {}");
+        problem.setStarterCodePython("print(1)");
+        problem.setStarterCodeJs("console.log(1)");
+        return codingProblemRepository.save(problem);
+    }
 
     @Test
     void limitedTimePlanNeverExceedsAvailableMinutes() {
