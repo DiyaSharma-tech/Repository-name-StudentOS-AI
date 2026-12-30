@@ -519,8 +519,9 @@ public class StudyPlannerService {
 
     private void updatePlanStatus(Long planId) {
         planRepository.findById(planId).ifPresent(plan -> {
-            List<StudyTask> tasks = taskRepository.findByPlanIdOrderByPriorityDescIdAsc(planId);
-            boolean allDone = !tasks.isEmpty() && tasks.stream().allMatch(t -> t.getStatus() == StudyTask.Status.COMPLETED || t.getStatus() == StudyTask.Status.SKIPPED);
+            PlanTaskStatusCountProjection counts = taskRepository.countPlanTaskStatuses(planId,
+                    List.of(StudyTask.Status.COMPLETED, StudyTask.Status.SKIPPED));
+            boolean allDone = counts.getTotalTasks() > 0 && counts.getUnfinishedTasks() == 0;
             plan.setStatus(allDone ? StudyPlan.Status.COMPLETED : StudyPlan.Status.ACTIVE);
             planRepository.save(plan);
         });
