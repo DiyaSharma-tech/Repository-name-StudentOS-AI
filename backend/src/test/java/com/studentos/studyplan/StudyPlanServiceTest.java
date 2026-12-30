@@ -37,6 +37,7 @@ class StudyPlanServiceTest {
     @Autowired private TopicRepository topicRepository;
     @Autowired private CodingProblemRepository codingProblemRepository;
     @Autowired private XpTransactionRepository xpTransactionRepository;
+    @Autowired private WeeklyGoalRepository weeklyGoalRepository;
 
     @Test
     void limitedTimePlanNeverExceedsAvailableMinutes() {
@@ -84,9 +85,23 @@ class StudyPlanServiceTest {
         seedClassroom();
         StudyPlanDtos.PlanView plan = studyPlanService.generateToday(userId);
         Long taskId = plan.tasks().get(0).id();
+        WeeklyGoal goal = new WeeklyGoal();
+        goal.setUserId(userId);
+        goal.setTitle("Career progress");
+        goal.setDescription("Complete one task");
+        goal.setType(WeeklyGoal.Type.CAREER);
+        goal.setTarget(1);
+        goal.setCurrent(0);
+        goal.setStartDate(plan.date().with(java.time.DayOfWeek.MONDAY));
+        goal.setEndDate(plan.date().with(java.time.DayOfWeek.MONDAY).plusDays(6));
+        goal = weeklyGoalRepository.save(goal);
+        Long goalId = goal.getId();
 
         studyPlanService.completeTask(userId, taskId);
         studyPlanService.completeTask(userId, taskId);
+        WeeklyGoal updatedGoal = weeklyGoalRepository.findById(goalId).orElseThrow();
+        assertEquals(1, updatedGoal.getCurrent());
+        assertEquals(WeeklyGoal.Status.COMPLETED, updatedGoal.getStatus());
 
         assertEquals(1, xpTransactionRepository.findAll().stream()
                 .filter(tx -> tx.getUserId().equals(userId)
