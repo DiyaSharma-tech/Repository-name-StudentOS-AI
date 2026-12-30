@@ -119,13 +119,7 @@ public class NotificationService {
 
     @Transactional
     public void markAllAsRead(Long userId) {
-        List<Notification> unread = notificationRepository.findByUserIdAndReadFalse(userId);
-        LocalDateTime now = LocalDateTime.now();
-        for (Notification n : unread) {
-            n.setRead(true);
-            n.setReadAt(now);
-        }
-        notificationRepository.saveAll(unread);
+        notificationRepository.markAllUnreadAsRead(userId, LocalDateTime.now());
     }
 
     @Transactional
