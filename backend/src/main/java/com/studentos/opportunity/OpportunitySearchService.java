@@ -93,6 +93,11 @@ public class OpportunitySearchService {
         Pageable scan = PageRequest.of(0, maxScan, Sort.by(Sort.Order.asc("applicationDeadline")));
         List<Opportunity> pool = opportunityRepository.findAll(spec, scan).getContent();
 
+        Map<Long, OpportunityRequirement> scanRequirements = requirementRepository
+                .findByOpportunityIdIn(pool.stream().map(Opportunity::getId).toList()).stream()
+                .collect(Collectors.toMap(OpportunityRequirement::getOpportunityId, Function.identity()));
+        Set<Long> scanSavedIds = savedOpportunityRepository.findByUserIdOrderBySavedAtDesc(userId).stream()
+                .map(s -> s.getOpportunityId()).collect(Collectors.toSet());
         List<Scored> scored = pool.stream()
                 .map(o -> new Scored(o, matchService.match(userId, o).overallMatch(),
                         eligibilityService.check(userId, o).status()))
@@ -104,12 +109,12 @@ public class OpportunitySearchService {
                     : "ELIGIBLE".equals(s.eligibilityStatus));
         }
         if (filter.saved() != null) {
-            scored.removeIf(s -> filter.saved() != isSaved(userId, s.opportunity.getId()));
+            scored.removeIf(s -> filter.saved() != scanSavedIds.contains(s.opportunity.getId()));
         }
         if (hasText(filter.skills())) {
             Set<String> wanted = skills(filter.skills());
             scored.removeIf(s -> {
-                OpportunityRequirement req = requirementOf(s.opportunity.getId());
+                OpportunityRequirement req = scanRequirements.get(s.opportunity.getId());
                 return wanted.stream().anyMatch(w -> normalizeList(req == null ? null
                         : req.getRequiredSkills()).stream().noneMatch(skill -> skill.equals(w)));
             });
