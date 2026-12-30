@@ -8,6 +8,7 @@ import com.studentos.opportunity.entity.OpportunityRequirement;
 import com.studentos.opportunity.repository.OpportunityRepository;
 import com.studentos.opportunity.repository.OpportunityRequirementRepository;
 import com.studentos.opportunity.repository.SavedOpportunityRepository;
+import com.studentos.placement.repository.CompanyRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -37,6 +38,7 @@ public class OpportunityRecommendationService {
     private final OpportunityMatchService matchService;
     private final OpportunityEligibilityService eligibilityService;
     private final OpportunitySearchService searchService;
+    private final CompanyRepository companyRepository;
     private final SavedOpportunityRepository savedOpportunityRepository;
 
     private final int defaultLimit;
@@ -47,6 +49,7 @@ public class OpportunityRecommendationService {
                                             OpportunityMatchService matchService,
                                             OpportunityEligibilityService eligibilityService,
                                             OpportunitySearchService searchService,
+                                            CompanyRepository companyRepository,
                                             SavedOpportunityRepository savedOpportunityRepository,
                                             @Value("${studentos.opportunity.recommended.limit:8}") int defaultLimit,
                                             @Value("${studentos.opportunity.max-scan:400}") int maxScan) {
@@ -55,6 +58,7 @@ public class OpportunityRecommendationService {
         this.matchService = matchService;
         this.eligibilityService = eligibilityService;
         this.searchService = searchService;
+        this.companyRepository = companyRepository;
         this.savedOpportunityRepository = savedOpportunityRepository;
         this.defaultLimit = defaultLimit;
         this.maxScan = maxScan;
