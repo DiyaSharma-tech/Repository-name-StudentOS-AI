@@ -914,6 +914,7 @@ CREATE TABLE IF NOT EXISTS saved_opportunities (
   saved_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uk_saved_opportunities_user_opportunity (user_id, opportunity_id),
   KEY idx_saved_opportunities_user (user_id),
+  KEY idx_saved_user_saved_at (user_id, saved_at),
   KEY idx_saved_opportunities_opportunity (opportunity_id),
   CONSTRAINT fk_saved_opportunities_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
   CONSTRAINT fk_saved_opportunities_opportunity FOREIGN KEY (opportunity_id) REFERENCES opportunities (id) ON DELETE CASCADE
@@ -933,7 +934,9 @@ CREATE TABLE IF NOT EXISTS opportunity_applications (
   cover_letter     TEXT NULL,
   UNIQUE KEY uk_opportunity_applications_user_opportunity (user_id, opportunity_id),
   KEY idx_opportunity_applications_user (user_id),
+  KEY idx_app_user_applied_at (user_id, applied_at),
   KEY idx_opportunity_applications_opportunity (opportunity_id),
+  KEY idx_app_opp_applied_at (opportunity_id, applied_at),
   KEY idx_opportunity_applications_status (status),
   CONSTRAINT fk_opportunity_applications_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
   CONSTRAINT fk_opportunity_applications_opportunity FOREIGN KEY (opportunity_id) REFERENCES opportunities (id) ON DELETE CASCADE
