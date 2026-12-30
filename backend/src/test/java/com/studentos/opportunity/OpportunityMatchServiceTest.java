@@ -53,6 +53,31 @@ class OpportunityMatchServiceTest {
     }
 
     @Test
+    void usesOnlyActiveResumeForOpportunityMatch() {
+        Long userId = 10L;
+        Opportunity opp = new Opportunity();
+        opp.setId(2L);
+        opp.setTitle("Backend Engineer");
+        OpportunityRequirement req = new OpportunityRequirement();
+        req.setOpportunityId(2L);
+        req.setRequiredSkills(List.of("Java"));
+        when(requirementRepository.findByOpportunityId(2L)).thenReturn(Optional.of(req));
+        when(profileRepository.findByUserId(userId)).thenReturn(Optional.empty());
+        when(resumeRepository.findFirstByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId))
+                .thenReturn(Optional.empty());
+        when(eligibilityService.check(eq(userId), any())).thenReturn(
+                new OpportunityEligibilityDTO(true, "ELIGIBLE", List.of()));
+
+        OpportunityMatchDTO result = service.match(userId, opp);
+
+        assertEquals(0, result.resumeMatch());
+        org.mockito.Mockito.verify(resumeRepository)
+                .findFirstByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId);
+        org.mockito.Mockito.verify(resumeRepository, org.mockito.Mockito.never())
+                .findFirstByUserIdOrderByCreatedAtDesc(userId);
+    }
+
+    @Test
     void calculatesSkillBreakdownCorrectly() {
         Long userId = 10L;
         User user = new User();
