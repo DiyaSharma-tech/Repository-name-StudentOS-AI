@@ -484,7 +484,7 @@ public class StudyPlannerService {
         if (codingSubmissionRepository.countSolvedByUserId(userId) < 10) {
             goals.add(goal(userId, "Solve 3 coding problems", "Build DSA consistency from current coding baseline.", WeeklyGoal.Type.CODING, 3, start, end));
         }
-        resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)
+        resumeRepository.findFirstByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId)
                 .filter(r -> r.getAtsScore() == null || r.getAtsScore() < 75)
                 .ifPresentOrElse(r -> goals.add(goal(userId, "Improve resume score", "Complete one resume improvement session.", WeeklyGoal.Type.RESUME, 1, start, end)),
                         () -> roadmapRepository.findFirstByUserIdAndStatusOrderByVersionDesc(userId, Roadmap.Status.ACTIVE)
