@@ -95,7 +95,7 @@ class NewsServiceTest {
         assertFalse(dto.readStatus());
         assertEquals(85, dto.relevanceScore());
         assertEquals(6, article.getViewCount()); // Incremented
-        verify(articleRepository).save(article);
+        verify(articleRepository).incrementViewCount(articleId);
     }
 
     @Test
