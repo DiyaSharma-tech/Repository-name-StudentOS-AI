@@ -88,8 +88,11 @@ public class OpportunityMatchService {
         List<String> required = normalizeList(requirement == null ? null : requirement.getRequiredSkills());
         List<String> preferred = normalizeList(requirement == null ? null : requirement.getPreferredSkills());
 
-        Set<String> studentSkills = studentSkills(userId);
         StudentProfile profile = profileRepository.findByUserId(userId).orElse(null);
+        Resume latestResume = resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId).orElse(null);
+        List<ResumeSkill> latestResumeSkills = latestResume == null ? List.of()
+                : resumeSkillRepository.findByResumeIdOrderByDisplayOrderAsc(latestResume.getId());
+        Set<String> studentSkills = studentSkills(profile, latestResumeSkills);
 
         // --- Skill match (US-OPP-08) ---
         List<String> matched = new ArrayList<>();
@@ -113,12 +116,11 @@ public class OpportunityMatchService {
         }
 
         // --- Resume match (US-OPP-09) ---
-        Resume resume = resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)
-                .filter(r -> r.getStatus() == Resume.Status.ANALYZED)
-                .orElse(null);
+        Resume resume = latestResume != null && latestResume.getStatus() == Resume.Status.ANALYZED
+                ? latestResume : null;
         Set<String> resumeSkills = new LinkedHashSet<>();
         if (resume != null) {
-            for (ResumeSkill s : resumeSkillRepository.findByResumeIdOrderByDisplayOrderAsc(resume.getId())) {
+            for (ResumeSkill s : latestResumeSkills) {
                 resumeSkills.add(normalize(s.getSkillName()));
             }
         }
@@ -273,18 +275,14 @@ public class OpportunityMatchService {
         return projects;
     }
 
-    private Set<String> studentSkills(Long userId) {
+    private Set<String> studentSkills(StudentProfile profile, List<ResumeSkill> resumeSkills) {
         Set<String> skills = new LinkedHashSet<>();
-        profileRepository.findByUserId(userId).ifPresent(p -> {
-            if (p.getSkills() != null) {
-                for (String s : p.getSkills()) skills.add(normalize(s));
-            }
-        });
-        resumeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId).ifPresent(r -> {
-            for (ResumeSkill s : resumeSkillRepository.findByResumeIdOrderByDisplayOrderAsc(r.getId())) {
-                skills.add(normalize(s.getSkillName()));
-            }
-        });
+        if (profile != null && profile.getSkills() != null) {
+            for (String skill : profile.getSkills()) skills.add(normalize(skill));
+        }
+        for (ResumeSkill skill : resumeSkills) {
+            skills.add(normalize(skill.getSkillName()));
+        }
         return skills;
     }
 

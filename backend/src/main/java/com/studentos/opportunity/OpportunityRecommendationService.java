@@ -32,7 +32,6 @@ public class OpportunityRecommendationService {
     private final OpportunityRepository opportunityRepository;
     private final OpportunityRequirementRepository requirementRepository;
     private final OpportunityMatchService matchService;
-    private final OpportunityEligibilityService eligibilityService;
     private final OpportunitySearchService searchService;
     private final SavedOpportunityRepository savedOpportunityRepository;
 
@@ -42,7 +41,6 @@ public class OpportunityRecommendationService {
     public OpportunityRecommendationService(OpportunityRepository opportunityRepository,
                                             OpportunityRequirementRepository requirementRepository,
                                             OpportunityMatchService matchService,
-                                            OpportunityEligibilityService eligibilityService,
                                             OpportunitySearchService searchService,
                                             SavedOpportunityRepository savedOpportunityRepository,
                                             @Value("${studentos.opportunity.recommended.limit:8}") int defaultLimit,
@@ -50,7 +48,6 @@ public class OpportunityRecommendationService {
         this.opportunityRepository = opportunityRepository;
         this.requirementRepository = requirementRepository;
         this.matchService = matchService;
-        this.eligibilityService = eligibilityService;
         this.searchService = searchService;
         this.savedOpportunityRepository = savedOpportunityRepository;
         this.defaultLimit = defaultLimit;
@@ -68,7 +65,7 @@ public class OpportunityRecommendationService {
         for (Opportunity opportunity : pool) {
             if (opportunity.effectiveStatus(LocalDateTime.now()) != Opportunity.Status.ACTIVE) continue;
             OpportunityMatchDTO match = matchService.match(userId, opportunity);
-            String eligibility = eligibilityService.check(userId, opportunity).status();
+            String eligibility = match.eligibilityStatus();
             candidates.add(new Candidate(opportunity, match, eligibility));
         }
 
