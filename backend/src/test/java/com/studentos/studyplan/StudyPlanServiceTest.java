@@ -37,6 +37,34 @@ class StudyPlanServiceTest {
     @Autowired private TopicRepository topicRepository;
     @Autowired private CodingProblemRepository codingProblemRepository;
     @Autowired private XpTransactionRepository xpTransactionRepository;
+    @Autowired private com.studentos.roadmap.RoadmapRepository roadmapRepository;
+    @Autowired private com.studentos.roadmap.RoadmapMilestoneRepository roadmapMilestoneRepository;
+
+    @Test
+    void plannerSelectsNextMilestoneFromLatestActiveRoadmapInOneLookup() {
+        Long userId = seedStudent("roadmap-plan@studentos.com");
+        com.studentos.roadmap.Roadmap roadmap = new com.studentos.roadmap.Roadmap();
+        roadmap.setUserId(userId);
+        roadmap.setName("Backend roadmap");
+        roadmap.setStatus(com.studentos.roadmap.Roadmap.Status.ACTIVE);
+        roadmap.setVersion(3);
+        roadmap = roadmapRepository.save(roadmap);
+
+        com.studentos.roadmap.RoadmapMilestone milestone = new com.studentos.roadmap.RoadmapMilestone();
+        milestone.setRoadmapId(roadmap.getId());
+        milestone.setUserId(userId);
+        milestone.setTitle("Build REST API");
+        milestone.setSequence(1);
+        milestone.setStatus(com.studentos.roadmap.RoadmapMilestone.Status.AVAILABLE);
+        milestone = roadmapMilestoneRepository.save(milestone);
+
+        StudyPlanDtos.PlanView plan = studyPlanService.generateToday(userId);
+
+        assertTrue(plan.tasks().stream().anyMatch(task ->
+                task.title().equals("Build REST API")
+                        && task.referenceId() != null
+                        && task.referenceId().equals(milestone.getId())));
+    }
 
     @Test
     void limitedTimePlanNeverExceedsAvailableMinutes() {
