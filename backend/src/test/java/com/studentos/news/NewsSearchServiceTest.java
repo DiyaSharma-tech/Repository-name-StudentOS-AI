@@ -39,6 +39,20 @@ class NewsSearchServiceTest {
     }
 
     @Test
+    void savedOnlyFalseStillLoadsSavedIdsToExcludeSavedArticles() {
+        Long userId = 10L;
+        when(articleRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+        when(savedNewsRepository.findByUserId(userId)).thenReturn(List.of());
+        when(readHistoryRepository.findByUserId(userId)).thenReturn(List.of());
+
+        searchService.searchNews(userId, null, null, null, null, null,
+                null, false, "latest", 0, 20);
+
+        org.mockito.Mockito.verify(savedNewsRepository).findByUserId(userId);
+    }
+
+    @Test
     void searchNewsExecutesSpecificationAndMapsReadAndSavedFlags() {
         Long userId = 10L;
 
