@@ -12,6 +12,8 @@ import com.studentos.news.repository.NewsReadHistoryRepository;
 import com.studentos.news.repository.NewsSourceRepository;
 import com.studentos.news.repository.SavedNewsRepository;
 import com.studentos.opportunity.OpportunityMatchService;
+import com.studentos.opportunity.entity.Opportunity;
+import com.studentos.placement.entity.Company;
 import com.studentos.opportunity.repository.OpportunityRepository;
 import com.studentos.profile.ProfileRepository;
 import com.studentos.security.UserPrincipal;
@@ -162,4 +164,39 @@ class NewsServiceTest {
         assertEquals("Go 1.25 Released", dto.title());
         verify(auditLogService).record(eq(admin), eq("NEWS_ARTICLE_CREATED"), eq("NEWS_ARTICLE"), eq(500L), anyString());
     }
+    @Test
+    void relatedOpportunitiesBulkLoadCompanyNames() {
+        NewsArticle article = new NewsArticle();
+        article.setId(700L);
+        article.setTitle("Engineer opportunities at Acme");
+        article.setDescription("Technology careers");
+        article.setUrl("https://example.com/news");
+        article.setSourceName("Example");
+        article.setCategory(NewsCategory.TECHNOLOGY);
+        article.setPublishedAt(LocalDateTime.now());
+
+        Opportunity opportunity = new Opportunity();
+        opportunity.setId(800L);
+        opportunity.setTitle("Software Engineer");
+        opportunity.setRole("Engineer");
+        opportunity.setCompanyId(22L);
+
+        Company company = new Company();
+        company.setId(22L);
+        company.setName("Acme");
+
+        when(articleRepository.findById(700L)).thenReturn(Optional.of(article));
+        when(recommendationService.calculateRelevance(any(), any(), any(), any(), any()))
+                .thenReturn(new NewsRecommendationService.RelevanceResult(70, "Relevant", List.of()));
+        when(opportunityRepository.findByStatus(Opportunity.Status.ACTIVE)).thenReturn(List.of(opportunity));
+        when(companyRepository.findAllById(java.util.Set.of(22L))).thenReturn(List.of(company));
+
+        NewsDetailDTO result = newsService.getArticleDetail(null, 700L);
+
+        assertEquals(1, result.relatedOpportunities().size());
+        assertEquals("Acme", result.relatedOpportunities().get(0).companyName());
+        verify(companyRepository).findAllById(java.util.Set.of(22L));
+        org.mockito.Mockito.verify(companyRepository, org.mockito.Mockito.never()).findById(any());
+    }
+
 }

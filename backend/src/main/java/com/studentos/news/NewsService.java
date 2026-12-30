@@ -341,12 +341,20 @@ public class NewsService {
 
         String articleText = (article.getTitle() + " " + (article.getDescription() != null ? article.getDescription() : "")).toLowerCase(Locale.ROOT);
 
+        Set<Long> companyIds = candidates.stream()
+                .map(Opportunity::getCompanyId)
+                .filter(java.util.Objects::nonNull)
+                .collect(java.util.stream.Collectors.toSet());
+        Map<Long, String> companyNames = companyRepository.findAllById(companyIds).stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        com.studentos.placement.entity.Company::getId,
+                        com.studentos.placement.entity.Company::getName
+                ));
+
         return candidates.stream()
                 .filter(o -> {
                     String role = (o.getRole() != null ? o.getRole() : "").toLowerCase(Locale.ROOT);
-                    String companyName = o.getCompanyId() != null
-                            ? companyRepository.findById(o.getCompanyId()).map(c -> c.getName().toLowerCase(Locale.ROOT)).orElse("")
-                            : "";
+                    String companyName = companyNames.getOrDefault(o.getCompanyId(), "").toLowerCase(Locale.ROOT);
                     return (!role.isBlank() && articleText.contains(role))
                             || (!companyName.isBlank() && articleText.contains(companyName))
                             || article.getCategory().name().contains("PLACEMENT");
@@ -354,9 +362,7 @@ public class NewsService {
                 .limit(3)
                 .map(o -> {
                     Integer score = (userId != null) ? opportunityMatchService.match(userId, o).overallMatch() : 80;
-                    String companyName = o.getCompanyId() != null
-                            ? companyRepository.findById(o.getCompanyId()).map(c -> c.getName()).orElse("Organization")
-                            : "Organization";
+                    String companyName = companyNames.getOrDefault(o.getCompanyId(), "Organization");
                     return new NewsDetailDTO.RelatedOpportunityDTO(
                             o.getId(), o.getTitle(), o.getRole(), companyName, o.getLocation(), o.getType().name(), score
                     );
