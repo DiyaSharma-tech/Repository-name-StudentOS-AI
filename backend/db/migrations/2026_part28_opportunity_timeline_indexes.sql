@@ -45,3 +45,33 @@ SET @sql_app_opp_timeline = IF(
 PREPARE stmt_app_opp_timeline FROM @sql_app_opp_timeline;
 EXECUTE stmt_app_opp_timeline;
 DEALLOCATE PREPARE stmt_app_opp_timeline;
+
+SET @has_app_user_status_timeline = (
+  SELECT COUNT(*) FROM information_schema.statistics
+  WHERE table_schema = DATABASE()
+    AND table_name = 'opportunity_applications'
+    AND index_name = 'idx_app_user_status_applied_at'
+);
+SET @sql_app_user_status_timeline = IF(
+  @has_app_user_status_timeline = 0,
+  'CREATE INDEX idx_app_user_status_applied_at ON opportunity_applications (user_id, status, applied_at)',
+  'SELECT 1'
+);
+PREPARE stmt_app_user_status_timeline FROM @sql_app_user_status_timeline;
+EXECUTE stmt_app_user_status_timeline;
+DEALLOCATE PREPARE stmt_app_user_status_timeline;
+
+SET @has_app_opp_status_timeline = (
+  SELECT COUNT(*) FROM information_schema.statistics
+  WHERE table_schema = DATABASE()
+    AND table_name = 'opportunity_applications'
+    AND index_name = 'idx_app_opp_status_applied_at'
+);
+SET @sql_app_opp_status_timeline = IF(
+  @has_app_opp_status_timeline = 0,
+  'CREATE INDEX idx_app_opp_status_applied_at ON opportunity_applications (opportunity_id, status, applied_at)',
+  'SELECT 1'
+);
+PREPARE stmt_app_opp_status_timeline FROM @sql_app_opp_status_timeline;
+EXECUTE stmt_app_opp_status_timeline;
+DEALLOCATE PREPARE stmt_app_opp_status_timeline;
