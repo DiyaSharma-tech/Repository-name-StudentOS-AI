@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface CodingProblemRepository extends JpaRepository<CodingProblem, Long> {
 
@@ -20,6 +21,17 @@ public interface CodingProblemRepository extends JpaRepository<CodingProblem, Lo
                                @Param("topic") CodingProblem.Topic topic,
                                @Param("search") String search,
                                Pageable pageable);
+
+
+    @Query("SELECT p.id as problemId, p.title as title FROM CodingProblem p "
+            + "WHERE p.active = true "
+            + "AND (:difficulty IS NULL OR p.difficulty = :difficulty) "
+            + "AND NOT EXISTS (SELECT u.id FROM UserCodingProgress u "
+            + "WHERE u.userId = :userId AND u.problemId = p.id AND u.solved = true) "
+            + "ORDER BY p.displayOrder ASC, p.id ASC")
+    Optional<NextCodingProblemProjection> findFirstUnsolvedActiveForUser(
+            @Param("userId") Long userId,
+            @Param("difficulty") CodingProblem.Difficulty difficulty);
 
     @Query("SELECT p FROM CodingProblem p WHERE p.active = true ORDER BY p.displayOrder ASC, p.id ASC")
     List<CodingProblem> findAllActive();
