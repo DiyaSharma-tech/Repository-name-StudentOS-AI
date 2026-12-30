@@ -52,6 +52,17 @@ class StudyPlanServiceTest {
     }
 
     @Test
+    void weeklyViewContainsSevenConsecutiveDays() {
+        Long userId = seedStudent("weekly-view@studentos.com");
+
+        StudyPlanDtos.WeekView week = studyPlanService.week(userId);
+
+        assertEquals(7, week.days().size());
+        assertEquals(week.weekStart(), week.days().get(0).date());
+        assertEquals(week.weekEnd(), week.days().get(6).date());
+    }
+
+    @Test
     void newStudentGetsOnboardingFocusedPlan() {
         Long userId = seedUser("new@studentos.com");
         seedClassroom();
