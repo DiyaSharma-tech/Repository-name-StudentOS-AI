@@ -66,12 +66,13 @@ class AuthControllerTest {
     @Test
     void testForgotPasswordEndpoint() {
         ForgotPasswordRequest req = new ForgotPasswordRequest("student@test.com", null);
-        when(authService.forgotPassword("student@test.com")).thenReturn("reset-token-xyz");
+        when(authService.forgotPassword("student@test.com")).thenReturn("If the account exists, password reset instructions have been generated.");
 
         ResponseEntity<ApiResponse<String>> resp = controller.forgotPassword(req);
         assertNotNull(resp);
         assertTrue(resp.getBody().success());
-        assertEquals("reset-token-xyz", resp.getBody().data());
+        assertEquals("If the account exists, password reset instructions have been generated.", resp.getBody().data());
+        assertFalse(resp.getBody().data().contains("reset-token"));
     }
 
     @Test

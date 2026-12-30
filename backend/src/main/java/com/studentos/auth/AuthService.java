@@ -18,8 +18,10 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final OtpService otpService;
+    private final EmailService emailService;
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
+    private final boolean passwordResetEnabled;
 
     private final long refreshExpirationDays;
 
@@ -27,15 +29,19 @@ public class AuthService {
                        RefreshTokenRepository refreshTokenRepository,
                        PasswordResetTokenRepository passwordResetTokenRepository,
                        OtpService otpService,
+                       EmailService emailService,
                        JwtService jwtService,
                        PasswordEncoder passwordEncoder,
+                       @Value("${auth.password-reset.enabled:false}") boolean passwordResetEnabled,
                        @Value("${jwt.refresh-expiration-days:7}") long refreshExpirationDays) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
         this.otpService = otpService;
+        this.emailService = emailService;
         this.jwtService = jwtService;
         this.passwordEncoder = passwordEncoder;
+        this.passwordResetEnabled = passwordResetEnabled;
         this.refreshExpirationDays = refreshExpirationDays;
     }
 
@@ -131,7 +137,7 @@ public class AuthService {
 
     @Transactional
     public String forgotPassword(String identifier) {
-        if (identifier == null || identifier.isBlank()) {
+        if (!passwordResetEnabled || identifier == null || identifier.isBlank()) {
             return "If the account exists, password reset instructions have been generated.";
         }
         String idStr = identifier.trim();
@@ -150,7 +156,8 @@ public class AuthService {
             resetToken.setTokenHash(JwtService.sha256Hex(rawToken));
             resetToken.setExpiresAt(LocalDateTime.now().plusMinutes(15));
             passwordResetTokenRepository.save(resetToken);
-            return rawToken;
+            emailService.sendOtp(user.getEmail(), rawToken);
+            return "If the account exists, password reset instructions have been generated.";
         }
 
         return "If the account exists, password reset instructions have been generated.";
