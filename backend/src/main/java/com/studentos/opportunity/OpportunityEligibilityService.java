@@ -50,7 +50,14 @@ public class OpportunityEligibilityService {
                                            StudentProfile profile, java.util.Set<String> studentSkills) {
         OpportunityRequirement requirement =
                 requirementRepository.findByOpportunityId(opportunity.getId()).orElse(null);
+        return check(userId, opportunity, profile, studentSkills, requirement);
+    }
 
+    /** Reuse a requirement already loaded by a batch matcher. */
+    @Transactional(readOnly = true)
+    public OpportunityEligibilityDTO check(Long userId, Opportunity opportunity,
+                                           StudentProfile profile, java.util.Set<String> studentSkills,
+                                           OpportunityRequirement requirement) {
         PlacementDrive transientDrive = new PlacementDrive();
         transientDrive.setMinimumCgpa(requirement == null ? null : requirement.getMinimumCgpa());
         transientDrive.setMaximumBacklogs(requirement == null ? null : requirement.getMaximumBacklogs());
