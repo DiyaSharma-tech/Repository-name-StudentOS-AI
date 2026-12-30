@@ -36,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -186,10 +187,17 @@ public class NewsService {
         Set<Long> readIds = readHistoryRepository.findByUserId(userId).stream()
                 .map(r -> r.getNewsArticleId()).collect(java.util.stream.Collectors.toSet());
 
+        List<Long> articleIds = savedPage.getContent().stream()
+                .map(SavedNews::getNewsArticleId)
+                .toList();
+        Map<Long, NewsArticle> articlesById = new HashMap<>();
+        articleRepository.findAllById(articleIds)
+                .forEach(article -> articlesById.put(article.getId(), article));
+
         List<NewsArticleDTO> list = savedPage.getContent().stream()
-                .map(s -> articleRepository.findById(s.getNewsArticleId()).orElse(null))
-                .filter(a -> a != null && a.getStatus() == NewsArticle.Status.ACTIVE)
-                .map(a -> NewsSearchService.toDto(a, readIds.contains(a.getId()), true))
+                .map(saved -> articlesById.get(saved.getNewsArticleId()))
+                .filter(article -> article != null && article.getStatus() == NewsArticle.Status.ACTIVE)
+                .map(article -> NewsSearchService.toDto(article, readIds.contains(article.getId()), true))
                 .toList();
 
         return new PageImpl<>(list, pageable, savedPage.getTotalElements());
