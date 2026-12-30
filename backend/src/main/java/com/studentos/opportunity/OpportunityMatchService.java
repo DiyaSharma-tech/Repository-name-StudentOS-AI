@@ -11,6 +11,7 @@ import com.studentos.resume.Resume;
 import com.studentos.resume.ResumeAnalysis;
 import com.studentos.resume.ResumeAnalysisRepository;
 import com.studentos.resume.ResumeProjectRepository;
+import com.studentos.resume.ResumeProject;
 import com.studentos.resume.ResumeRepository;
 import com.studentos.resume.ResumeSkill;
 import com.studentos.resume.ResumeSkillRepository;
@@ -23,6 +24,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -82,18 +85,59 @@ public class OpportunityMatchService {
 
     @Transactional(readOnly = true)
     public OpportunityMatchDTO match(Long userId, Opportunity opportunity) {
-        OpportunityRequirement requirement =
-                requirementRepository.findByOpportunityId(opportunity.getId()).orElse(null);
+        return matchAll(userId, List.of(opportunity)).get(opportunity.getId());
+    }
 
-        List<String> required = normalizeList(requirement == null ? null : requirement.getRequiredSkills());
-        List<String> preferred = normalizeList(requirement == null ? null : requirement.getPreferredSkills());
+    /**
+     * Scores a bounded opportunity batch while loading the student's shared
+     * profile/resume context and opportunity requirements in bulk.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, OpportunityMatchDTO> matchAll(Long userId, List<Opportunity> opportunities) {
+        if (opportunities.isEmpty()) return Map.of();
 
         StudentProfile profile = profileRepository.findByUserId(userId).orElse(null);
         Resume latestResume = resumeRepository.findFirstByUserIdAndIsActiveTrueOrderByUpdatedAtDesc(userId)
                 .orElse(null);
-        List<ResumeSkill> latestResumeSkills = latestResume == null ? List.of()
+        List<ResumeSkill> resumeSkills = latestResume == null ? List.of()
                 : resumeSkillRepository.findByResumeIdOrderByDisplayOrderAsc(latestResume.getId());
-        Set<String> studentSkills = studentSkills(profile, latestResumeSkills);
+        Set<String> skills = studentSkills(profile, resumeSkills);
+        ResumeAnalysis analysis = latestResume == null ? null
+                : resumeAnalysisRepository.findFirstByResumeIdOrderByAnalyzedAtDesc(latestResume.getId())
+                        .orElse(null);
+        List<ResumeProject> projects = latestResume == null ? List.of()
+                : resumeProjectRepository.findByResumeIdOrderByDisplayOrderAsc(latestResume.getId());
+        Map<Long, OpportunityRequirement> requirements = requirementRepository.findByOpportunityIdIn(
+                        opportunities.stream().map(Opportunity::getId).toList()).stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        OpportunityRequirement::getOpportunityId, requirement -> requirement));
+        List<Long> companyIds = opportunities.stream().map(Opportunity::getCompanyId)
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        Map<Long, String> companyNames = companyRepository.findAllById(companyIds).stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        com.studentos.placement.entity.Company::getId,
+                        com.studentos.placement.entity.Company::getName));
+        MatchingContext context = new MatchingContext(profile, latestResume, resumeSkills,
+                skills, analysis, projects, companyNames);
+
+        Map<Long, OpportunityMatchDTO> results = new LinkedHashMap<>();
+        for (Opportunity opportunity : opportunities) {
+            OpportunityRequirement requirement = requirements.get(opportunity.getId());
+            results.put(opportunity.getId(), matchWithContext(userId, opportunity, requirement, context));
+        }
+        return results;
+    }
+
+    private OpportunityMatchDTO matchWithContext(Long userId, Opportunity opportunity,
+                                                  OpportunityRequirement requirement,
+                                                  MatchingContext context) {
+        List<String> required = normalizeList(requirement == null ? null : requirement.getRequiredSkills());
+        List<String> preferred = normalizeList(requirement == null ? null : requirement.getPreferredSkills());
+
+        StudentProfile profile = context.profile();
+        Resume latestResume = context.resume();
+        List<ResumeSkill> latestResumeSkills = context.resumeSkills();
+        Set<String> studentSkills = context.studentSkills();
 
         // --- Skill match (US-OPP-08) ---
         List<String> matched = new ArrayList<>();
@@ -133,27 +177,24 @@ public class OpportunityMatchService {
                 : Math.round(0.6f * ats + 0.4f * resumeSkillCoverage);
 
         List<String> resumeMissingKeywords = new ArrayList<>();
-        if (resume != null) {
-            resumeAnalysisRepository.findFirstByResumeIdOrderByAnalyzedAtDesc(resume.getId())
-                    .map(ResumeAnalysis::getMissingKeywords)
-                    .ifPresent(raw -> {
-                        if (raw != null && !raw.isBlank()) {
-                            for (String part : raw.split("[,;\\n]")) {
-                                String trimmed = part.trim();
-                                if (!trimmed.isEmpty() && resumeMissingKeywords.size() < 10) {
-                                    resumeMissingKeywords.add(trimmed);
-                                }
-                            }
-                        }
-                    });
+        if (resume != null && context.analysis() != null) {
+            String raw = context.analysis().getMissingKeywords();
+            if (raw != null && !raw.isBlank()) {
+                for (String part : raw.split("[,;\\n]")) {
+                    String trimmed = part.trim();
+                    if (!trimmed.isEmpty() && resumeMissingKeywords.size() < 10) {
+                        resumeMissingKeywords.add(trimmed);
+                    }
+                }
+            }
         }
 
-        List<String> relevantProjects = relevantProjects(resume, required);
+        List<String> relevantProjects = relevantProjects(resume, required, context.projects());
 
         // --- Career relevance ---
         String careerGoal = profile == null ? null : profile.getCareerGoal();
         String companyName = opportunity.getCompanyId() == null ? null
-                : companyRepository.findById(opportunity.getCompanyId()).map(c -> c.getName()).orElse(null);
+                : context.companyNames().get(opportunity.getCompanyId());
         int careerRelevance = careerRelevance(careerGoal, opportunity, companyName, required, profile);
 
         // --- Experience match ---
@@ -259,10 +300,11 @@ public class OpportunityMatchService {
                 + "%. Resume weight is omitted when no analyzed resume is available.";
     }
 
-    private List<String> relevantProjects(Resume resume, List<String> required) {
+    private List<String> relevantProjects(Resume resume, List<String> required,
+                                          List<ResumeProject> resumeProjects) {
         List<String> projects = new ArrayList<>();
         if (resume == null || required.isEmpty()) return projects;
-        for (var project : resumeProjectRepository.findByResumeIdOrderByDisplayOrderAsc(resume.getId())) {
+        for (var project : resumeProjects) {
             StringBuilder hay = new StringBuilder();
             hay.append(project.getName()).append(' ')
                     .append(project.getDescription() == null ? "" : project.getDescription());
@@ -274,6 +316,12 @@ public class OpportunityMatchService {
             }
         }
         return projects;
+    }
+
+    private record MatchingContext(StudentProfile profile, Resume resume,
+                                   List<ResumeSkill> resumeSkills, Set<String> studentSkills,
+                                   ResumeAnalysis analysis, List<ResumeProject> projects,
+                                   Map<Long, String> companyNames) {
     }
 
     private Set<String> studentSkills(StudentProfile profile, List<ResumeSkill> resumeSkills) {
