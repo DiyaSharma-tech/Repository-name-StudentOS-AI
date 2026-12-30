@@ -3,6 +3,9 @@ package com.studentos.notification;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -18,13 +21,15 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     long countByUserIdAndReadFalse(Long userId);
 
-    List<Notification> findByUserIdAndReadFalse(Long userId);
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update Notification n set n.read = true, n.readAt = :readAt where n.user.id = :userId and n.read = false")
+    int markAllUnreadAsRead(@Param("userId") Long userId, @Param("readAt") LocalDateTime readAt);
 
     Optional<Notification> findByIdAndUserId(Long id, Long userId);
 
-    List<Notification> findByUserIdAndTypeAndEntityIdAndCreatedAtAfter(
+    Optional<Notification> findFirstByUserIdAndTypeAndEntityIdAndCreatedAtAfterOrderByCreatedAtDesc(
             Long userId, NotificationType type, Long entityId, LocalDateTime after);
 
-    List<Notification> findByUserIdAndTypeAndEntityTypeAndEntityIdAndCreatedAtAfter(
+    Optional<Notification> findFirstByUserIdAndTypeAndEntityTypeAndEntityIdAndCreatedAtAfterOrderByCreatedAtDesc(
             Long userId, NotificationType type, String entityType, Long entityId, LocalDateTime after);
 }

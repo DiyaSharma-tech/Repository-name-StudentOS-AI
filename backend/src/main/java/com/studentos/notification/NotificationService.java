@@ -60,13 +60,13 @@ public class NotificationService {
         // Entity type keeps distinct events on the same entity, e.g. SHORTLISTED then INTERVIEW.
         if (entityId != null) {
             LocalDateTime window = LocalDateTime.now().minusMinutes(5);
-            List<Notification> recent = entityType == null || entityType.isBlank()
-                    ? notificationRepository.findByUserIdAndTypeAndEntityIdAndCreatedAtAfter(
+            Optional<Notification> recent = entityType == null || entityType.isBlank()
+                    ? notificationRepository.findFirstByUserIdAndTypeAndEntityIdAndCreatedAtAfterOrderByCreatedAtDesc(
                             userId, type, entityId, window)
-                    : notificationRepository.findByUserIdAndTypeAndEntityTypeAndEntityIdAndCreatedAtAfter(
+                    : notificationRepository.findFirstByUserIdAndTypeAndEntityTypeAndEntityIdAndCreatedAtAfterOrderByCreatedAtDesc(
                             userId, type, entityType, entityId, window);
-            if (!recent.isEmpty()) {
-                return recent.get(0);
+            if (recent.isPresent()) {
+                return recent.get();
             }
         }
 
@@ -119,13 +119,7 @@ public class NotificationService {
 
     @Transactional
     public void markAllAsRead(Long userId) {
-        List<Notification> unread = notificationRepository.findByUserIdAndReadFalse(userId);
-        LocalDateTime now = LocalDateTime.now();
-        for (Notification n : unread) {
-            n.setRead(true);
-            n.setReadAt(now);
-        }
-        notificationRepository.saveAll(unread);
+        notificationRepository.markAllUnreadAsRead(userId, LocalDateTime.now());
     }
 
     @Transactional
